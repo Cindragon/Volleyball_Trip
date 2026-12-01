@@ -413,7 +413,7 @@ npm run seed     # 執行 seed.ts，寫入 50 支球隊 + 預設 admin 帳號
 4. 重新啟動 `npm run dev`。
 
 **防呆機制**（`backend/src/db/environmentGuard.ts`）
-- 正式環境（`VERCEL_ENV=production`）會把自己使用的資料庫 endpoint 寫進 `app_meta` 資料表。
+- 正式環境（`VERCEL_ENV=production`）的每個 serverless instance 在處理第一個請求前（任何請求都算，包括 `/api/health`），會把自己使用的資料庫 endpoint 寫進 `app_meta` 資料表（`backend/api/index.ts`）。
 - 本機的 dev server、`migrate`、`seed` 啟動前會比對：`DATABASE_URL` 的 endpoint 和記錄相同，就拒絕執行並說明原因。pooled（`-pooler`）和直連網址視為同一個 endpoint。
 - 從正式環境分出的 branch 雖然複製了這筆記錄，但 endpoint 不同，所以可以正常使用，不需要額外設定。
 - 真的需要對正式資料庫做一次性操作時，可以只在那一次指令加上 `ALLOW_PRODUCTION_DB=true`，會印出警告後執行。
