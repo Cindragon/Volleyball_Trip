@@ -60,6 +60,23 @@ updates:
     commit-message:
       prefix: "deps(frontend)"
 
+  - package-ecosystem: npm
+    directory: /tools/flight-watcher
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      flight-watcher-tooling:
+        patterns: ["vitest", "@vitest/*", "tsx", "typescript"]
+      flight-watcher-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "deps(flight-watcher)"
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

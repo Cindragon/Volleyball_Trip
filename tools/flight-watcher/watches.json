@@ -1,0 +1,34 @@
+{
+  "currency": "TWD",
+  "lookbackDays": 90,
+  "minSamples": 14,
+  "rule": { "type": "percentile", "percentile": 10 },
+  "realertAfterDays": 7,
+  "maxSearchesPerRun": 6,
+  "watches": [
+    {
+      "id": "tpe-waw-2027-03",
+      "label": "台北 ⇄ 華沙（波蘭 PlusLiga）",
+      "from": "TPE",
+      "to": "WAW",
+      "outbound": "2027-03-12",
+      "return": "2027-03-20"
+    },
+    {
+      "id": "tpe-fco-2027-04",
+      "label": "台北 ⇄ 羅馬（義大利 SuperLega，佩魯賈）",
+      "from": "TPE",
+      "to": "FCO",
+      "outbound": "2027-04-09",
+      "return": "2027-04-18"
+    },
+    {
+      "id": "khh-nrt-2027-02",
+      "label": "高雄 ⇄ 東京（日本 SV.League）",
+      "from": "KHH",
+      "to": "NRT,HND",
+      "outbound": "2027-02-05",
+      "return": "2027-02-09"
+    }
+  ]
+}

@@ -71,7 +71,9 @@ VolleyTrip 是一款地圖功能導向的全端應用，專為排球球迷設計
 ```
 volleyball-trip/
 ├── start-all.sh                # 一鍵啟動前後端腳本
-├── .github/workflows/ci.yml    # CI：後端型別檢查 + 測試、前端 lint + build
+├── .github/workflows/ci.yml    # CI：後端型別檢查 + 測試、前端 lint + build、flight-watcher 測試
+├── .github/workflows/flight-watcher.yml # 每天兩次查機票價格（見 tools/flight-watcher）
+├── tools/flight-watcher/       # 機票好價通知：SerpApi 查價 + 統計門檻 + Email
 ├── backend/                    # Node.js + Express API
 │   ├── src/
 │   │   ├── db/
@@ -432,6 +434,10 @@ cd ../frontend
 npm run lint
 npm test           # vitest + Testing Library（jsdom）：API client、登入狀態、受保護路由、行程頁（分天、刪除停靠點、新增 / 編輯流程）
 npm run build
+
+cd ../tools/flight-watcher
+npm run typecheck
+npm test           # 統計門檻、設定驗證、SerpApi 回應解析
 ```
 
 每次 push 到 `main` 或開 PR 時，GitHub Actions（`.github/workflows/ci.yml`）會自動執行上述檢查，Node 版本同樣讀取 `.nvmrc`。
@@ -440,7 +446,7 @@ npm run build
 
 定期在 `backend/` 與 `frontend/` 執行 `npm audit --omit=dev`，確認正式環境用到的套件沒有已知漏洞（目前兩邊都是 0）。
 
-**Dependabot**（`.github/dependabot.yml`）每週一自動檢查 `backend/`、`frontend/` 的 npm 套件，每月檢查 GitHub Actions：
+**Dependabot**（`.github/dependabot.yml`）每週一自動檢查 `backend/`、`frontend/`、`tools/flight-watcher/` 的 npm 套件，每月檢查 GitHub Actions：
 - **互相依賴的套件綁在同一個 PR 一起升級（包含 major）**：前端的 ESLint 全家（`eslint`、`@eslint/*`、`typescript-eslint`、`eslint-plugin-*`）、React、MUI、Vite / Vitest / Testing Library / Tailwind；後端的 Express 相關（含 `express-rate-limit`、`helmet`、`cors`）、測試工具。避免像 `@eslint/js` 10 單獨合併、`eslint` 還停在 9 而讓 CI 壞掉的狀況。
 - 其他套件：minor / patch 合併成一個 PR，major 版本各自獨立成 PR，方便看 changelog。
 - `@types/node` 不自動升 major，型別版本應跟著實際執行的 Node 版本（`.nvmrc`）。
@@ -508,6 +514,14 @@ npm run build
 - **效能**：路由層級 code splitting（`React.lazy`），主程式 bundle 從約 700 kB 降到約 270 kB；外鍵欄位建立索引（「我的行程」、行程停靠點、刪除時的 cascade）
 - **狀態管理**：React Context（全域 Auth）
 - **無障礙**：所有圖示按鈕與開關都有 `aria-label`（例如「Delete trip …」「Account menu for …」），帳號選單提供 `aria-haspopup` / `aria-expanded`
+
+---
+
+## 機票好價通知（flight-watcher）
+
+排球朝聖之旅最貴的通常是機票。`tools/flight-watcher` 是一個獨立的小工具：GitHub Actions 每天 08:00、20:00 透過 SerpApi 查 Google Flights 的最低票價，把價格記錄在 `flight-watcher-data` 分支；票價低於近 90 天的第 10 百分位（或你設定的「平均 − k 個標準差」）時寄 Email 通知。它不使用 AI，也不花 token；資料累積不到一週時，改用 Google 自己的「低價」判斷。
+
+預設不會定時執行，需要先設定 API key 與 SMTP 等 secrets，再把 repo 變數 `FLIGHT_WATCHER_ENABLED` 設成 `true`。設定方式見 [tools/flight-watcher/README.md](tools/flight-watcher/README.md)。
 
 ---
 
