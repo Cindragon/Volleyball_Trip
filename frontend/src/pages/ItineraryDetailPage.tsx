@@ -15,6 +15,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import SearchIcon from '@mui/icons-material/Search';
+import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import { itinerariesApi } from '../services/api';
 import type { Itinerary, ItineraryStop } from '../types';
 import { COUNTRY_FLAGS } from '../types';
@@ -22,6 +23,8 @@ import EditItineraryDialog from '../components/Itinerary/EditItineraryDialog';
 import AddStopDialog from '../components/Itinerary/AddStopDialog';
 import StopCard from '../components/Itinerary/StopCard';
 import TripMap from '../components/Itinerary/TripMap';
+import { teamFlightsUrl } from '../utils/googleFlights';
+import { airportsForCity } from '../utils/airports';
 
 export default function ItineraryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -80,6 +83,8 @@ export default function ItineraryDetailPage() {
 
   const fmt = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const flag = COUNTRY_FLAGS[itinerary.team_country] ?? '';
+  const flightsUrl = teamFlightsUrl(itinerary.team_city, itinerary.visit_date);
+  const airport = airportsForCity(itinerary.team_city)[0];
 
   return (
     <Box sx={{ minHeight: '100vh' }}>
@@ -111,7 +116,15 @@ export default function ItineraryDetailPage() {
                 </Typography>
               )}
             </Box>
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {flightsUrl && (
+                <Button size="small" variant="outlined" startIcon={<FlightTakeoffIcon />}
+                  href={flightsUrl} target="_blank" rel="noopener noreferrer"
+                  aria-label={`View flights to ${airport} on Google Flights (opens in a new tab)`}
+                  sx={{ fontSize: '0.8rem' }}>
+                  Flights to {airport}
+                </Button>
+              )}
               <Button size="small" variant="outlined" startIcon={<EditOutlinedIcon />}
                 onClick={() => setEditOpen(true)} sx={{ fontSize: '0.8rem' }}>
                 Edit

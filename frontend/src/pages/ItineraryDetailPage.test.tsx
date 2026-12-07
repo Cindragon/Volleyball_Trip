@@ -52,6 +52,23 @@ describe('ItineraryDetailPage', () => {
     expect(screen.getByTestId('trip-map')).toHaveTextContent('3 pins');
   });
 
+  it('links to a round-trip Google Flights search for the trip dates', async () => {
+    api.get = () => Promise.resolve({ data: { itinerary: makeItinerary({ team_city: 'Cuneo', stops }) } });
+    renderPage();
+    const link = await screen.findByRole('link', { name: /flights to TRN/i });
+    const url = new URL(link.getAttribute('href')!);
+    expect(url.origin + url.pathname).toBe('https://www.google.com/travel/flights');
+    expect(url.searchParams.get('q')).toBe('Flights from TPE to TRN on 2026-12-05 through 2026-12-06');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('shows no flight link for a city with no known airport', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Turin weekend' });
+    expect(screen.queryByRole('link', { name: /flights/i })).not.toBeInTheDocument();
+  });
+
   it('switches to the day 2 stops', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('tab', { name: /Day 2/ }));
