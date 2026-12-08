@@ -25,6 +25,8 @@ import StopCard from '../components/Itinerary/StopCard';
 import TripMap from '../components/Itinerary/TripMap';
 import { teamFlightsUrl } from '../utils/googleFlights';
 import { airportsForCity } from '../utils/airports';
+import { addDays } from '../utils/googleFlights';
+import { tripDayNumbers, tripDaysOf, tripLengthLabel } from '../utils/tripLength';
 
 export default function ItineraryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,9 +48,12 @@ export default function ItineraryDetailPage() {
   useEffect(() => { fetch(); }, [fetch]);
 
   const stops = itinerary?.stops ?? [];
-  const day1Stops = stops.filter(s => s.day === 1);
-  const day2Stops = stops.filter(s => s.day === 2);
-  const currentStops = dayTab === 0 ? day1Stops : day2Stops;
+  const tripDays = itinerary ? tripDaysOf(itinerary) : 1;
+  // A trip shortened while on a later tab falls back to its last day.
+  const activeTab = Math.min(dayTab, tripDays - 1);
+  const currentDay = activeTab + 1;
+  const stopsOn = (day: number) => stops.filter(s => s.day === day);
+  const currentStops = stopsOn(currentDay);
 
   const handleStopDeleted = (stopId: number) => {
     setItinerary(prev => prev
@@ -77,13 +82,10 @@ export default function ItineraryDetailPage() {
   }
   if (!itinerary) return null;
 
-  const visitDay1 = new Date(itinerary.visit_date + 'T00:00:00');
-  const visitDay2 = new Date(visitDay1);
-  visitDay2.setDate(visitDay2.getDate() + 1);
-
+  const dateOfDay = (day: number) => new Date(addDays(itinerary.visit_date, day - 1) + 'T00:00:00');
   const fmt = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const flag = COUNTRY_FLAGS[itinerary.team_country] ?? '';
-  const flightsUrl = teamFlightsUrl(itinerary.team_city, itinerary.visit_date);
+  const flightsUrl = teamFlightsUrl(itinerary.team_city, itinerary.visit_date, tripDays);
   const airport = airportsForCity(itinerary.team_city)[0];
 
   return (
@@ -108,7 +110,8 @@ export default function ItineraryDetailPage() {
                 {itinerary.title}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {fmt(visitDay1)} – {fmt(visitDay2)} · {itinerary.arena_name}
+                {tripDays > 1 ? `${fmt(dateOfDay(1))} – ${fmt(dateOfDay(tripDays))}` : fmt(dateOfDay(1))}
+                {' · '}{tripLengthLabel(tripDays)} · {itinerary.arena_name}
               </Typography>
               {itinerary.notes && (
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, fontStyle: 'italic' }}>
@@ -142,13 +145,15 @@ export default function ItineraryDetailPage() {
         <Grid container spacing={3}>
           {/* Left — itinerary stops */}
           <Grid size={{ xs: 12, lg: 5 }}>
-            <Tabs value={dayTab} onChange={(_, v) => setDayTab(v)}
+            <Tabs value={activeTab} onChange={(_, v) => setDayTab(v)}
+              variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile
               sx={{ mb: 2, borderBottom: '1px solid', borderColor: 'divider',
                 '& .MuiTab-root': { fontSize: '0.8rem', fontWeight: 700, minWidth: 100, textTransform: 'none' },
                 '& .Mui-selected': { color: 'primary.main' },
                 '& .MuiTabs-indicator': { backgroundColor: 'primary.main' } }}>
-              <Tab label={`Day 1 — ${fmt(visitDay1)} (${day1Stops.length})`} />
-              <Tab label={`Day 2 — ${fmt(visitDay2)} (${day2Stops.length})`} />
+              {tripDayNumbers(tripDays).map(day => (
+                <Tab key={day} label={`Day ${day} — ${fmt(dateOfDay(day))} (${stopsOn(day).length})`} />
+              ))}
             </Tabs>
 
             {currentStops.length === 0 ? (
@@ -161,7 +166,7 @@ export default function ItineraryDetailPage() {
             ) : (
               <Box>
                 {/* Arena pin for day 1 */}
-                {dayTab === 0 && (
+                {currentDay === 1 && (
                   <Card sx={{ mb: 1, border: `1px solid ${itinerary.primary_color}40`, background: `${itinerary.primary_color}0a` }}>
                     <CardContent sx={{ p: '10px 16px !important' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -186,7 +191,7 @@ export default function ItineraryDetailPage() {
             <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid', borderColor: 'divider',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Typography variant="caption" color="text.secondary">
-                {stops.length} total stops · 2-day itinerary
+                {stops.length} total stops · {tripLengthLabel(tripDays)}
               </Typography>
               <Button size="small" startIcon={<AddIcon />} onClick={() => setAddOpen(true)}
                 sx={{ fontSize: '0.75rem', color: 'secondary.main' }}>
@@ -209,7 +214,7 @@ export default function ItineraryDetailPage() {
           onSaved={(updated) => setItinerary(prev => ({ ...prev!, ...updated }))} />
       )}
       {addOpen && (
-        <AddStopDialog itinerary={itinerary} open={addOpen}
+        <AddStopDialog itinerary={itinerary} open={addOpen} initialDay={currentDay}
           onClose={() => setAddOpen(false)} onAdded={handleStopAdded} />
       )}
     </Box>

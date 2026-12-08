@@ -84,7 +84,19 @@ describe('EditItineraryDialog', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ title: 'Turin trip' }));
-    expect(callsTo('update')).toEqual([[7, { title: 'Turin trip', visit_date: '2026-12-05', notes: 'Bring the scarf' }]]);
+    expect(callsTo('update')).toEqual([[7, { title: 'Turin trip', visit_date: '2026-12-05', duration_days: 2, notes: 'Bring the scarf' }]]);
+  });
+
+  it('changes the trip length', async () => {
+    api.respond.update = () => Promise.resolve({ data: { itinerary: makeItinerary({ duration_days: 7 }) } });
+    render(<EditItineraryDialog itinerary={makeItinerary()} open onClose={vi.fn()} onSaved={vi.fn()} />);
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Trip length' }));
+    fireEvent.click(await screen.findByRole('option', { name: '7 days, 6 nights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(callsTo('update')).toHaveLength(1));
+    expect(callsTo('update')[0][1]).toMatchObject({ duration_days: 7 });
   });
 
   it('stays open and shows the API error', async () => {
@@ -123,6 +135,17 @@ describe('AddStopDialog', () => {
     expect(callsTo('addStop')).toEqual([[7, expect.objectContaining({
       place_id: 'g-1', name: place.name, category: 'other', day: 2, photo_reference: 'photo-ref-123',
     })]]);
+  });
+
+  it('offers every day of the trip and starts on the day the user is viewing', async () => {
+    api.respond.nearby = () => Promise.resolve({ data: { results: [place], status: 'OK' } });
+    render(<AddStopDialog itinerary={makeItinerary({ duration_days: 5 })} initialDay={4} open onClose={vi.fn()} onAdded={vi.fn()} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ Add' }));
+    await waitFor(() => expect(callsTo('addStop')).toHaveLength(1));
+    expect(callsTo('addStop')[0][1]).toMatchObject({ day: 4 });
+    expect(screen.getByRole('button', { name: 'Day 5' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Day 6' })).not.toBeInTheDocument();
   });
 
   it('shows the error when the stop limit is reached', async () => {

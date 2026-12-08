@@ -89,13 +89,13 @@ export const itinerariesApi = {
   list: () =>
     api.get<{ itineraries: Itinerary[] }>('/itineraries'),
 
-  create: (data: { team_id: number; title: string; visit_date: string; notes?: string }) =>
+  create: (data: { team_id: number; title: string; visit_date: string; duration_days: number; notes?: string }) =>
     api.post<{ itinerary: Itinerary }>('/itineraries', data),
 
   get: (id: number) =>
     api.get<{ itinerary: Itinerary }>(`/itineraries/${id}`),
 
-  update: (id: number, data: Partial<{ title: string; visit_date: string; notes: string }>) =>
+  update: (id: number, data: Partial<{ title: string; visit_date: string; duration_days: number; notes: string }>) =>
     api.put<{ itinerary: Itinerary }>(`/itineraries/${id}`, data),
 
   delete: (id: number) =>

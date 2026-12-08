@@ -45,6 +45,8 @@ export async function initSchema(): Promise<void> {
       team_id     INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
       title       TEXT    NOT NULL,
       visit_date  TEXT    NOT NULL,
+      duration_days SMALLINT NOT NULL DEFAULT 5
+                    CONSTRAINT itineraries_duration_days_range CHECK (duration_days BETWEEN 1 AND 14),
       notes       TEXT,
       created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -61,7 +63,8 @@ export async function initSchema(): Promise<void> {
       lat             DOUBLE PRECISION NOT NULL,
       lng             DOUBLE PRECISION NOT NULL,
       category        TEXT     NOT NULL DEFAULT 'attraction',
-      day             SMALLINT NOT NULL DEFAULT 1 CHECK (day IN (1, 2)),
+      day             SMALLINT NOT NULL DEFAULT 1
+                      CONSTRAINT itinerary_stops_day_range CHECK (day BETWEEN 1 AND 14),
       order_index     SMALLINT NOT NULL DEFAULT 0,
       notes           TEXT,
       photo_reference TEXT

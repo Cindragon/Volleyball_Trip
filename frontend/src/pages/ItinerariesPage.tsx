@@ -25,6 +25,7 @@ import type { Itinerary } from '../types';
 import { COUNTRY_FLAGS } from '../types';
 import { useAuth } from '../context/useAuth';
 import { getErrorMessage } from '../utils/errors';
+import { tripDaysOf, tripLengthLabel } from '../utils/tripLength';
 
 function ItineraryCard({ itinerary, onDelete }: { itinerary: Itinerary; onDelete: () => void }) {
   const navigate = useNavigate();
@@ -88,7 +89,7 @@ function ItineraryCard({ itinerary, onDelete }: { itinerary: Itinerary; onDelete
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <PlaceIcon sx={{ fontSize: 12, color: 'text.secondary' }} />
                 <Typography variant="caption" color="text.secondary">
-                  {itinerary.stop_count ?? 0} stops
+                  {itinerary.stop_count ?? 0} stops · {tripLengthLabel(tripDaysOf(itinerary))}
                 </Typography>
               </Box>
             </Box>

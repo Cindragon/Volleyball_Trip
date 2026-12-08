@@ -21,7 +21,11 @@ export const MAX_LENGTH = {
   url: 2048,
 } as const;
 
-/** A trip has two days; this keeps the map and list usable. */
+/** Trip length in days (5 days, 4 nights by default); the frontend mirrors these. */
+export const DEFAULT_TRIP_DAYS = 5;
+export const MAX_TRIP_DAYS = 14;
+
+/** Keeps the map and list usable. */
 export const MAX_STOPS_PER_ITINERARY = 50;
 
 /** Categories the frontend knows how to draw (see CATEGORY_ICONS). */

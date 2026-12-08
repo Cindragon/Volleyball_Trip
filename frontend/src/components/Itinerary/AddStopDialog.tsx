@@ -16,16 +16,20 @@ import { itinerariesApi, placesApi } from '../../services/api';
 import { getErrorMessage } from '../../utils/errors';
 import { PLACE_TYPES, categoryForPlaceType, type AddStopPlaceType } from '../../utils/stopCategory';
 import type { Itinerary, ItineraryStop, NearbyPlace } from '../../types';
+import { tripDayNumbers, tripDaysOf } from '../../utils/tripLength';
 
 export default function AddStopDialog({
-  itinerary, open, onClose, onAdded,
+  itinerary, open, onClose, onAdded, initialDay = 1,
 }: {
   itinerary: Itinerary; open: boolean;
   onClose: () => void; onAdded: (stop: ItineraryStop) => void;
+  /** The day selected when the dialog opens (the day tab the user is on). */
+  initialDay?: number;
 }) {
   const [placeType, setPlaceType] = useState<AddStopPlaceType>('tourist_attraction');
   const [placesResult, setPlacesResult] = useState<{ key: string; places: NearbyPlace[] } | null>(null);
-  const [day, setDay] = useState<1 | 2>(1);
+  const days = tripDaysOf(itinerary);
+  const [day, setDay] = useState(Math.min(Math.max(1, initialDay), days));
   const [adding, setAdding] = useState<string | null>(null);
   const [addError, setAddError] = useState('');
 
@@ -80,13 +84,14 @@ export default function AddStopDialog({
       <DialogContent sx={{ pt: 2 }}>
         {addError && <Alert severity="error" onClose={() => setAddError('')} sx={{ mb: 2 }}>{addError}</Alert>}
         {/* Day selector */}
-        <Box sx={{ display: 'flex', gap: 1, mb: 2, alignItems: 'center' }}>
+        <Box sx={{ display: 'flex', gap: 1, mb: 2, alignItems: 'center', flexWrap: 'wrap' }}>
           <Typography variant="body2" color="text.secondary" sx={{ mr: 1 }}>Add to:</Typography>
           <ToggleButtonGroup value={day} exclusive onChange={(_, v) => v && setDay(v)} size="small"
-            sx={{ '& .MuiToggleButton-root': { px: 2, fontSize: '0.75rem', fontWeight: 700,
+            sx={{ flexWrap: 'wrap', '& .MuiToggleButton-root': { px: 2, fontSize: '0.75rem', fontWeight: 700,
               '&.Mui-selected': { background: '#2c666e', color: '#ffffff', borderColor: '#0a090c', '&:hover': { background: '#07393c' } } } }}>
-            <ToggleButton value={1}>Day 1</ToggleButton>
-            <ToggleButton value={2}>Day 2</ToggleButton>
+            {tripDayNumbers(days).map(d => (
+              <ToggleButton key={d} value={d}>Day {d}</ToggleButton>
+            ))}
           </ToggleButtonGroup>
         </Box>
 

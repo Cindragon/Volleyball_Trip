@@ -13,6 +13,8 @@ import { itinerariesApi } from '../../services/api';
 import type { Team } from '../../types';
 import { getErrorMessage } from '../../utils/errors';
 import { MAX_LENGTH, maxLengthProps } from '../../utils/limits';
+import { DEFAULT_TRIP_DAYS } from '../../utils/tripLength';
+import TripLengthField from '../Itinerary/TripLengthField';
 
 interface Props {
   team: Team;
@@ -24,6 +26,7 @@ interface Props {
 export default function CreateItineraryDialog({ team, open, onClose, onCreated }: Props) {
   const [title, setTitle] = useState(`${team.short_name} Pilgrimage`);
   const [visitDate, setVisitDate] = useState('');
+  const [durationDays, setDurationDays] = useState(DEFAULT_TRIP_DAYS);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -37,6 +40,7 @@ export default function CreateItineraryDialog({ team, open, onClose, onCreated }
         team_id: team.id,
         title,
         visit_date: visitDate,
+        duration_days: durationDays,
         notes,
       });
       onCreated(data.itinerary.id);
@@ -94,6 +98,7 @@ export default function CreateItineraryDialog({ team, open, onClose, onCreated }
             slotProps={{ inputLabel: { shrink: true } }}
             helperText="The date you'll attend the match"
           />
+          <TripLengthField value={durationDays} onChange={setDurationDays} helperText="Starting on the match day" />
           <TextField
             label="Notes (optional)"
             value={notes}
