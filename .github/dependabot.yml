@@ -8,7 +8,7 @@
 # Everything else: minor + patch bumps share one PR per directory; each major
 # version gets its own PR so its changelog can be reviewed separately.
 #
-# main is branch-protected: the backend and frontend CI jobs must pass (on a
+# main is branch-protected: the backend, frontend and e2e CI jobs must pass (on a
 # branch that is up to date with main) before any of these can be merged.
 # Groups are matched top to bottom; a package joins the first group it fits.
 version: 2

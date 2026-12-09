@@ -456,7 +456,7 @@ e2e 測試（`frontend/e2e/`）在真的瀏覽器裡走過主要流程：瀏覽�
 ### 合併規則（分支保護）
 
 `main` 已開啟分支保護，GitHub 會自動把關：
-- 必須透過 PR 合併，且 `backend`、`frontend` 兩個 CI 都通過才能合併（只認 GitHub Actions 回報的結果）。
+- 必須透過 PR 合併，且 `backend`、`frontend`、`e2e` 三個 CI 都通過才能合併（只認 GitHub Actions 回報的結果）。
 - PR 分支必須跟上最新的 `main`（落後時按「Update branch」），CI 會在合併後的結果上執行，避免兩個各自通過的 PR 合在一起才壞掉。
 - 管理員也適用；禁止 force push 與刪除 `main`；PR 上的討論需標記為已解決。
 - **解衝突時兩邊都保留**：每個 PR 通常會新增自己的程式或測試區塊（例如 `backend/test/api.test.ts` 的 `describe`），在 GitHub 網頁解衝突時不要只留其中一邊；解完後確認 CI 的測試數量沒有變少。
