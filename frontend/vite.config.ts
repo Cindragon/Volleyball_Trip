@@ -43,6 +43,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Playwright owns e2e/; Vitest only runs the unit tests under src/.
+    include: ['src/**/*.test.{ts,tsx}'],
     // Tests must not depend on a developer's local .env values.
     env: { VITE_API_BASE_URL: 'https://api.example.test', VITE_GOOGLE_MAPS_KEY: 'test-key' },
   },
