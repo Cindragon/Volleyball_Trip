@@ -24,7 +24,7 @@ vi.mock('../src/db/upgrades', () => ({ ensureSchemaUpgrades: () => Promise.resol
 
 import app from '../src/app';
 import { GOOGLE_TIMEOUT_MS } from '../src/routes/places';
-import { MAX_LENGTH, MAX_STOPS_PER_ITINERARY } from '../src/utils/limits';
+import { MAX_LENGTH, MAX_STOPS_PER_ITINERARY, MAX_TRIP_DAYS } from '../src/utils/limits';
 
 const ACTIVE_USER = { id: 1, username: 'tester', is_admin: false, is_active: true };
 const token = jwt.sign({ userId: 1, username: 'tester' }, process.env.JWT_SECRET as string);
@@ -275,11 +275,70 @@ describe('itineraries', () => {
     ['string team_id', { team_id: '1', title: 'Trip', visit_date: '2026-12-01' }],
     ['overlong title', { team_id: 1, title: 't'.repeat(MAX_LENGTH.itineraryTitle + 1), visit_date: '2026-12-01' }],
     ['overlong notes', { team_id: 1, title: 'Trip', visit_date: '2026-12-01', notes: 'n'.repeat(MAX_LENGTH.notes + 1) }],
+    ['zero days', { team_id: 1, title: 'Trip', visit_date: '2026-12-01', duration_days: 0 }],
+    ['too many days', { team_id: 1, title: 'Trip', visit_date: '2026-12-01', duration_days: MAX_TRIP_DAYS + 1 }],
+    ['fractional days', { team_id: 1, title: 'Trip', visit_date: '2026-12-01', duration_days: 2.5 }],
+    ['string days', { team_id: 1, title: 'Trip', visit_date: '2026-12-01', duration_days: '5' }],
   ])('rejects create with %s', async (_label, body) => {
     sqlMock.mockResolvedValueOnce([ACTIVE_USER]);
     const res = await request(app).post('/api/itineraries').set(auth).send(body);
     expect(res.status).toBe(400);
     expect(sqlMock).toHaveBeenCalledTimes(1); // only the auth lookup
+  });
+
+  it('creates a 5-day trip unless told otherwise', async () => {
+    sqlMock
+      .mockResolvedValueOnce([ACTIVE_USER]) // auth
+      .mockResolvedValueOnce([{ id: 1 }])   // team
+      .mockResolvedValueOnce([{ id: 8 }])   // insert
+      .mockResolvedValueOnce([{ id: 8 }]);  // re-select
+    const res = await request(app).post('/api/itineraries').set(auth)
+      .send({ team_id: 1, title: 'Trip', visit_date: '2026-12-01' });
+    expect(res.status).toBe(201);
+    expect(sqlText(2)).toContain('duration_days');
+    expect(sqlValues(2).at(-1)).toBe(5);
+  });
+
+  it('stores the trip length the user chose', async () => {
+    sqlMock
+      .mockResolvedValueOnce([ACTIVE_USER])
+      .mockResolvedValueOnce([{ id: 1 }])
+      .mockResolvedValueOnce([{ id: 8 }])
+      .mockResolvedValueOnce([{ id: 8 }]);
+    await request(app).post('/api/itineraries').set(auth)
+      .send({ team_id: 1, title: 'Trip', visit_date: '2026-12-01', duration_days: 9 });
+    expect(sqlValues(2).at(-1)).toBe(9);
+  });
+
+  it('lengthens a trip', async () => {
+    sqlMock
+      .mockResolvedValueOnce([ACTIVE_USER])
+      .mockResolvedValueOnce([{ id: 3 }])           // ownership
+      .mockResolvedValueOnce([{ last_day: 2 }])     // last day with stops
+      .mockResolvedValueOnce([])                    // update
+      .mockResolvedValueOnce([{ id: 3, duration_days: 7 }]);
+    const res = await request(app).put('/api/itineraries/3').set(auth).send({ duration_days: 7 });
+    expect(res.status).toBe(200);
+    expect(sqlText(3)).toContain('duration_days = COALESCE(');
+    expect(sqlValues(3)).toContain(7);
+  });
+
+  it('refuses to shorten a trip past a day that still has stops', async () => {
+    sqlMock
+      .mockResolvedValueOnce([ACTIVE_USER])
+      .mockResolvedValueOnce([{ id: 3 }])
+      .mockResolvedValueOnce([{ last_day: 4 }]);
+    const res = await request(app).put('/api/itineraries/3').set(auth).send({ duration_days: 3 });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/Day 4/);
+    expect(sqlMock).toHaveBeenCalledTimes(3); // no update
+  });
+
+  it('rejects an out-of-range trip length on update', async () => {
+    sqlMock.mockResolvedValueOnce([ACTIVE_USER]);
+    const res = await request(app).put('/api/itineraries/3').set(auth).send({ duration_days: MAX_TRIP_DAYS + 1 });
+    expect(res.status).toBe(400);
+    expect(sqlMock).toHaveBeenCalledTimes(1);
   });
 
   it('clears notes when an empty string is sent', async () => {
@@ -312,10 +371,28 @@ describe('itineraries', () => {
     ['empty name', { name: '' }],
     ['unknown category', { category: 'casino' }],
     ['overlong notes', { notes: 'n'.repeat(MAX_LENGTH.notes + 1) }],
-  ])('rejects stop update with %s', async (_label, body) => {
-    sqlMock.mockResolvedValueOnce([ACTIVE_USER]).mockResolvedValueOnce([{ id: 3 }]);
+    ['day 0', { day: 0 }],
+  ])('rejects stop update on a 2-day trip with %s', async (_label, body) => {
+    sqlMock.mockResolvedValueOnce([ACTIVE_USER]).mockResolvedValueOnce([{ id: 3, duration_days: 2 }]);
     const res = await request(app).put('/api/itineraries/3/stops/9').set(auth).send(body);
     expect(res.status).toBe(400);
+  });
+
+  it('accepts a stop on the last day of a 5-day trip and rejects one after it', async () => {
+    sqlMock
+      .mockResolvedValueOnce([ACTIVE_USER])
+      .mockResolvedValueOnce([{ id: 3, duration_days: 5 }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 9, day: 5 }]);
+    const ok = await request(app).put('/api/itineraries/3/stops/9').set(auth).send({ day: 5 });
+    expect(ok.status).toBe(200);
+
+    sqlMock.mockReset();
+    sqlMock.mockResolvedValue([]);
+    sqlMock.mockResolvedValueOnce([ACTIVE_USER]).mockResolvedValueOnce([{ id: 3, duration_days: 5 }]);
+    const late = await request(app).post('/api/itineraries/3/stops').set(auth).send({ name: 'X', lat: 1, lng: 1, day: 6 });
+    expect(late.status).toBe(400);
+    expect(late.body.error).toMatch(/1 to 5/);
   });
 
   it('rejects stops with out-of-range coordinates', async () => {

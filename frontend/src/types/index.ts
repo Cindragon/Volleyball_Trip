@@ -44,7 +44,8 @@ export interface ItineraryStop {
   lat: number;
   lng: number;
   category: 'attraction' | 'restaurant' | 'lodging' | 'museum' | 'shopping' | 'other';
-  day: 1 | 2;
+  /** 1-based day of the trip, up to the itinerary's duration_days. */
+  day: number;
   order_index: number;
   notes?: string;
   photo_reference?: string;
@@ -56,6 +57,8 @@ export interface Itinerary {
   team_id: number;
   title: string;
   visit_date: string;
+  /** Trip length in days; the match is on day 1. */
+  duration_days: number;
   notes?: string;
   created_at: string;
   updated_at: string;

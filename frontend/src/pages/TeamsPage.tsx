@@ -126,7 +126,7 @@ export default function TeamsPage() {
           sx={{ maxWidth: 480, mx: 'auto', animationDelay: '0.1s', position: 'relative' }}
         >
           Pick a club from Italy, Japan, Poland, or Turkey — then plan your<br />
-          2-day pilgrimage around their home arena.
+          pilgrimage around their home arena, as long as you like.
         </Typography>
       </Box>
 

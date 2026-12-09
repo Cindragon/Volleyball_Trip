@@ -63,6 +63,24 @@ describe('ItineraryDetailPage', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it('shows a tab for every day of a longer trip and flies back on the last day', async () => {
+    api.get = () => Promise.resolve({ data: { itinerary: makeItinerary({
+      team_city: 'Cuneo', duration_days: 5,
+      stops: [...stops, makeStop({ id: 4, name: 'Langhe vineyards', day: 5 })],
+    }) } });
+    renderPage();
+    expect(await screen.findAllByRole('tab')).toHaveLength(5);
+    expect(screen.getByText(/5 days, 4 nights/, { selector: 'p' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Day 5/ }));
+    expect(screen.getByText('Langhe vineyards')).toBeInTheDocument();
+    expect(screen.queryByText('Mole Antonelliana')).not.toBeInTheDocument();
+
+    const link = screen.getByRole('link', { name: /flights to TRN/i });
+    expect(new URL(link.getAttribute('href')!).searchParams.get('q'))
+      .toBe('Flights from TPE to TRN on 2026-12-05 through 2026-12-09');
+  });
+
   it('shows no flight link for a city with no known airport', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Turin weekend' });

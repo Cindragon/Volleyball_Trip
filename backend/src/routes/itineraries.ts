@@ -2,7 +2,9 @@ import { Response } from 'express';
 import sql from '../db/database';
 import { requireAuth, AuthRequest } from '../middleware/auth';
 import { asyncRouter } from '../middleware/asyncRouter';
-import { MAX_LENGTH, MAX_STOPS_PER_ITINERARY, STOP_CATEGORIES, lengthError } from '../utils/limits';
+import {
+  MAX_LENGTH, MAX_STOPS_PER_ITINERARY, STOP_CATEGORIES, DEFAULT_TRIP_DAYS, MAX_TRIP_DAYS, lengthError,
+} from '../utils/limits';
 
 const router = asyncRouter();
 
@@ -26,9 +28,11 @@ function optionalText(v: unknown): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v : null;
 }
 
-function isValidDay(v: unknown): boolean {
-  return v === 1 || v === 2;
+function isDayCount(v: unknown, max: number): v is number {
+  return Number.isInteger(v) && (v as number) >= 1 && (v as number) <= max;
 }
+
+const DURATION_ERROR = `duration_days must be a whole number from 1 to ${MAX_TRIP_DAYS}`;
 
 function isValidOrderIndex(v: unknown): boolean {
   return Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 32767;
@@ -46,12 +50,14 @@ const STOP_CATEGORY_SET = new Set<string>(STOP_CATEGORIES);
 function validateStopFields(fields: {
   name?: unknown; day?: unknown; order_index?: unknown; lat?: unknown; lng?: unknown;
   category?: unknown; address?: unknown; notes?: unknown; place_id?: unknown; photo_reference?: unknown;
-}): string | null {
+}, tripDays: number): string | null {
   if ('name' in fields && !isNonEmptyText(fields.name)) return 'name must be a non-empty string';
   if ('category' in fields && fields.category != null && !STOP_CATEGORY_SET.has(fields.category as string)) {
     return `category must be one of: ${STOP_CATEGORIES.join(', ')}`;
   }
-  if ('day' in fields && fields.day !== undefined && !isValidDay(fields.day)) return 'day must be 1 or 2';
+  if ('day' in fields && fields.day !== undefined && !isDayCount(fields.day, tripDays)) {
+    return `day must be a whole number from 1 to ${tripDays}`;
+  }
   if ('order_index' in fields && fields.order_index !== undefined && !isValidOrderIndex(fields.order_index)) {
     return 'order_index must be a non-negative integer';
   }
@@ -94,7 +100,7 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
 
 // POST /api/itineraries
 router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
-  const { team_id, title, visit_date, notes } = req.body ?? {};
+  const { team_id, title, visit_date, notes, duration_days = DEFAULT_TRIP_DAYS } = req.body ?? {};
 
   if (!team_id || !title || !visit_date) {
     res.status(400).json({ error: 'team_id, title, and visit_date are required' });
@@ -112,6 +118,10 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
     res.status(400).json({ error: 'visit_date must be a valid date (YYYY-MM-DD)' });
     return;
   }
+  if (!isDayCount(duration_days, MAX_TRIP_DAYS)) {
+    res.status(400).json({ error: DURATION_ERROR });
+    return;
+  }
   const createLengthError = itineraryLengthError({ title, notes });
   if (createLengthError) {
     res.status(400).json({ error: createLengthError });
@@ -125,8 +135,8 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
   }
 
   const [row] = await sql`
-    INSERT INTO itineraries (user_id, team_id, title, visit_date, notes)
-    VALUES (${req.userId}, ${team_id}, ${title.trim()}, ${visit_date}, ${optionalText(notes)})
+    INSERT INTO itineraries (user_id, team_id, title, visit_date, notes, duration_days)
+    VALUES (${req.userId}, ${team_id}, ${title.trim()}, ${visit_date}, ${optionalText(notes)}, ${duration_days})
     RETURNING id
   `;
 
@@ -168,7 +178,7 @@ router.get('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
 // PUT /api/itineraries/:id
 router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   const body = req.body ?? {};
-  const { title, visit_date, notes } = body;
+  const { title, visit_date, notes, duration_days } = body;
 
   if (has(body, 'title') && !isNonEmptyText(title)) {
     res.status(400).json({ error: 'title must be a non-empty string' });
@@ -176,6 +186,10 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   }
   if (has(body, 'visit_date') && !isValidDate(visit_date)) {
     res.status(400).json({ error: 'visit_date must be a valid date (YYYY-MM-DD)' });
+    return;
+  }
+  if (has(body, 'duration_days') && !isDayCount(duration_days, MAX_TRIP_DAYS)) {
+    res.status(400).json({ error: DURATION_ERROR });
     return;
   }
   const updateLengthError = itineraryLengthError(body);
@@ -192,11 +206,25 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
     return;
   }
 
+  // Shortening a trip must not strand stops on days it no longer has.
+  if (has(body, 'duration_days')) {
+    const [{ last_day }] = await sql`
+      SELECT COALESCE(MAX(day), 0)::int AS last_day FROM itinerary_stops WHERE itinerary_id = ${req.params.id}
+    `;
+    if (last_day > duration_days) {
+      res.status(409).json({
+        error: `Day ${last_day} still has stops. Move or remove them before shortening the trip to ${duration_days} days.`,
+      });
+      return;
+    }
+  }
+
   await sql`
     UPDATE itineraries
     SET title      = COALESCE(${has(body, 'title') ? title.trim() : null}, title),
         visit_date = COALESCE(${has(body, 'visit_date') ? visit_date : null}, visit_date),
         notes      = CASE WHEN ${has(body, 'notes')} THEN ${optionalText(notes)} ELSE notes END,
+        duration_days = COALESCE(${has(body, 'duration_days') ? duration_days : null}, duration_days),
         updated_at = CURRENT_TIMESTAMP
     WHERE id = ${req.params.id} AND user_id = ${req.userId}
   `;
@@ -229,7 +257,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response): Promise<void> => 
 // POST /api/itineraries/:id/stops
 router.post('/:id/stops', async (req: AuthRequest, res: Response): Promise<void> => {
   const [itinerary] = await sql`
-    SELECT id FROM itineraries WHERE id = ${req.params.id} AND user_id = ${req.userId}
+    SELECT id, duration_days FROM itineraries WHERE id = ${req.params.id} AND user_id = ${req.userId}
   `;
   if (!itinerary) {
     res.status(404).json({ error: 'Itinerary not found' });
@@ -245,7 +273,7 @@ router.post('/:id/stops', async (req: AuthRequest, res: Response): Promise<void>
   }
   const stopError = validateStopFields({
     name, day, order_index, lat, lng, category, address, notes, place_id, photo_reference,
-  });
+  }, itinerary.duration_days);
   if (stopError) {
     res.status(400).json({ error: stopError });
     return;
@@ -277,7 +305,7 @@ router.post('/:id/stops', async (req: AuthRequest, res: Response): Promise<void>
 // PUT /api/itineraries/:id/stops/:sid
 router.put('/:id/stops/:sid', async (req: AuthRequest, res: Response): Promise<void> => {
   const [itinerary] = await sql`
-    SELECT id FROM itineraries WHERE id = ${req.params.id} AND user_id = ${req.userId}
+    SELECT id, duration_days FROM itineraries WHERE id = ${req.params.id} AND user_id = ${req.userId}
   `;
   if (!itinerary) {
     res.status(404).json({ error: 'Itinerary not found' });
@@ -294,7 +322,7 @@ router.put('/:id/stops/:sid', async (req: AuthRequest, res: Response): Promise<v
     ...(has(body, 'category') && { category }),
     ...(has(body, 'address') && { address }),
     ...(has(body, 'notes') && { notes }),
-  });
+  }, itinerary.duration_days);
   if (stopError) {
     res.status(400).json({ error: stopError });
     return;

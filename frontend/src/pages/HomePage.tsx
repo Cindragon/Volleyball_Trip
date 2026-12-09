@@ -17,7 +17,7 @@ const LEAGUES = [
 const STEPS = [
   { num: '01', title: 'Pick your team',       desc: 'Browse 28 clubs across 4 top European & Asian leagues.' },
   { num: '02', title: 'Explore the arena',    desc: 'See the home venue on the map and discover nearby highlights.' },
-  { num: '03', title: 'Build your itinerary', desc: 'Add stops to a 2-day plan — restaurants, hotels, sights.' },
+  { num: '03', title: 'Build your itinerary', desc: 'Add stops to each day of your trip — restaurants, hotels, sights.' },
   { num: '04', title: 'See it on the map',    desc: 'Your full pilgrimage route visualised, day by day.' },
 ];
 

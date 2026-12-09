@@ -55,9 +55,16 @@ describe('addDays', () => {
 });
 
 describe('teamFlightsUrl', () => {
-  it('makes a round trip from the visit date to the next day', () => {
-    const url = teamFlightsUrl('Tokyo', '2026-12-31')!;
-    expect(query(url).get('q')).toBe('Flights from TPE to NRT on 2026-12-31 through 2027-01-01');
+  it('flies out on the first day of the trip and back on its last', () => {
+    expect(query(teamFlightsUrl('Tokyo', '2026-12-31', 2)!).get('q'))
+      .toBe('Flights from TPE to NRT on 2026-12-31 through 2027-01-01');
+    expect(query(teamFlightsUrl('Tokyo', '2026-12-29', 5)!).get('q'))
+      .toBe('Flights from TPE to NRT on 2026-12-29 through 2027-01-02');
+  });
+
+  it('returns the same day for a one-day trip', () => {
+    expect(query(teamFlightsUrl('Osaka', '2026-03-14', 1)!).get('q'))
+      .toBe('Flights from TPE to KIX on 2026-03-14 through 2026-03-14');
   });
 
   it('has no dates without a visit date', () => {
