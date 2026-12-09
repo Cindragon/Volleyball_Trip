@@ -114,6 +114,10 @@ export const itinerariesApi = {
   ) =>
     api.put<{ stop: ItineraryStop }>(`/itineraries/${itineraryId}/stops/${stopId}`, data),
 
+  /** Puts the listed stops on `day` in this order (reorders a day, or moves a stop into it). */
+  setDayStops: (itineraryId: number, day: number, stopIds: number[]) =>
+    api.put<{ stops: ItineraryStop[] }>(`/itineraries/${itineraryId}/days/${day}/stops`, { stop_ids: stopIds }),
+
   deleteStop: (itineraryId: number, stopId: number) =>
     api.delete(`/itineraries/${itineraryId}/stops/${stopId}`),
 };

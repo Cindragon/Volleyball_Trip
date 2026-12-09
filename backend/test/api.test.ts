@@ -444,6 +444,62 @@ describe('itineraries', () => {
   });
 });
 
+describe('ordering stops within a day', () => {
+  const trip = (days = 5) => sqlMock
+    .mockResolvedValueOnce([ACTIVE_USER])
+    .mockResolvedValueOnce([{ id: 3, duration_days: days }]);
+  const put = (day: string | number, body: unknown) =>
+    request(app).put(`/api/itineraries/3/days/${day}/stops`).set(auth).send(body as object);
+
+  it('puts the listed stops on the day in the given order', async () => {
+    trip()
+      .mockResolvedValueOnce([{ count: 3 }])                     // ownership of the stops
+      .mockResolvedValueOnce([])                                 // update
+      .mockResolvedValueOnce([{ id: 12, day: 4 }, { id: 10, day: 4 }, { id: 11, day: 4 }]);
+    const res = await put(4, { stop_ids: [12, 10, 11] });
+
+    expect(res.status).toBe(200);
+    expect(res.body.stops.map((s: { id: number }) => s.id)).toEqual([12, 10, 11]);
+    expect(sqlText(3)).toContain('WITH ORDINALITY');
+    expect(sqlValues(3)).toEqual([4, [12, 10, 11], '3']);
+  });
+
+  it('accepts an emptied day without updating anything', async () => {
+    trip().mockResolvedValueOnce([]);
+    const res = await put(2, { stop_ids: [] });
+    expect(res.status).toBe(200);
+    expect(sqlMock).toHaveBeenCalledTimes(3); // auth, trip, re-select
+  });
+
+  it.each([
+    ['a day after the trip', 6, { stop_ids: [1] }],
+    ['day 0', 0, { stop_ids: [1] }],
+    ['a non-numeric day', 'x', { stop_ids: [1] }],
+    ['no list', 1, {}],
+    ['duplicate ids', 1, { stop_ids: [1, 1] }],
+    ['non-integer ids', 1, { stop_ids: [1, '2'] }],
+    ['too many ids', 1, { stop_ids: Array.from({ length: MAX_STOPS_PER_ITINERARY + 1 }, (_, i) => i + 1) }],
+  ])('rejects %s', async (_label, day, body) => {
+    trip();
+    const res = await put(day, body);
+    expect(res.status).toBe(400);
+    expect(sqlMock).toHaveBeenCalledTimes(2); // auth + trip, no update
+  });
+
+  it('refuses stops from another trip', async () => {
+    trip().mockResolvedValueOnce([{ count: 1 }]);
+    const res = await put(1, { stop_ids: [10, 99] });
+    expect(res.status).toBe(404);
+    expect(sqlMock).toHaveBeenCalledTimes(3); // no update
+  });
+
+  it('404s for a trip that is not yours', async () => {
+    sqlMock.mockResolvedValueOnce([ACTIVE_USER]).mockResolvedValueOnce([]);
+    const res = await put(1, { stop_ids: [10] });
+    expect(res.status).toBe(404);
+  });
+});
+
 describe('change password', () => {
   const csrf = { 'X-Requested-With': 'XMLHttpRequest' };
   const cookie = `vt_session=${token}`; // signed without tv = version 0

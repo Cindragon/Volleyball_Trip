@@ -17,6 +17,7 @@ import { getErrorMessage } from '../../utils/errors';
 import { PLACE_TYPES, categoryForPlaceType, type AddStopPlaceType } from '../../utils/stopCategory';
 import type { Itinerary, ItineraryStop, NearbyPlace } from '../../types';
 import { tripDayNumbers, tripDaysOf } from '../../utils/tripLength';
+import { nextOrderIndex } from '../../utils/stopOrder';
 
 export default function AddStopDialog({
   itinerary, open, onClose, onAdded, initialDay = 1,
@@ -63,7 +64,7 @@ export default function AddStopDialog({
         lng: place.lng,
         category,
         day,
-        order_index: 0,
+        order_index: nextOrderIndex(itinerary.stops ?? [], day),
         photo_reference: place.photo_reference ?? undefined,
       });
       onAdded(data.stop);
