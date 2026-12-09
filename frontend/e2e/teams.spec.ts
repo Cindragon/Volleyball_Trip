@@ -44,6 +44,49 @@ test("shows a team's roster by position, and says when none is known", async ({ 
   await expect(page.getByText('Roster not available yet.')).toBeVisible();
 });
 
+test("shows a team's matches and plans a trip from a home match", async ({ page }) => {
+  const api = await mockApi(page, { signedIn: true });
+  await page.goto('/teams/1');
+
+  const schedule = page.getByRole('region', { name: 'Schedule' });
+  await expect(schedule).toContainText('Local time in Italy · as of Dec 9, 2026');
+  await expect(schedule.getByRole('link', { name: 'Official schedule' }))
+    .toHaveAttribute('href', 'https://www.legavolley.it/calendario/');
+
+  const results = schedule.getByRole('list', { name: 'Results' });
+  await expect(results).toContainText('at Cuneo Volley');
+  await expect(results.getByLabel('Won 3–2')).toBeVisible();
+
+  const upcoming = schedule.getByRole('list', { name: 'Upcoming' });
+  await expect(upcoming.getByRole('listitem')).toHaveCount(2);
+  await expect(upcoming.getByRole('listitem').nth(1)).toContainText('Time TBC');
+  // Only the home match offers a trip.
+  await expect(upcoming.getByRole('button', { name: 'Plan trip' })).toHaveCount(1);
+  await upcoming.getByRole('button', { name: 'Plan trip' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Trip title')).toHaveValue('Perugia vs Cuneo');
+  await expect(dialog.getByLabel('Match date')).toHaveValue('2099-01-10');
+  await dialog.getByRole('button', { name: 'Create trip' }).click();
+
+  await expect(page).toHaveURL(/\/itineraries\/\d+$/);
+  const created = api.requests.find(r => r.method === 'POST' && r.path === '/itineraries');
+  expect(created?.body).toMatchObject({ team_id: 1, title: 'Perugia vs Cuneo', visit_date: '2099-01-10' });
+});
+
+test('picks the match date from the home match list', async ({ page }) => {
+  await mockApi(page, { signedIn: true });
+  await page.goto('/teams/1');
+  await page.getByRole('button', { name: 'Plan a trip' }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Match date')).toHaveValue('');
+  await dialog.getByRole('combobox', { name: 'Home match' }).click();
+  await page.getByRole('option', { name: /Sat, Jan 10 18:00 · vs Cuneo/ }).click();
+  await expect(dialog.getByLabel('Match date')).toHaveValue('2099-01-10');
+  await expect(dialog.getByLabel('Trip title')).toHaveValue('Perugia vs Cuneo');
+});
+
 test('signs in from a team page and comes back to it', async ({ page }) => {
   await mockApi(page);
   await page.goto('/teams/2');

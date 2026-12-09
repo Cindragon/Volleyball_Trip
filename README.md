@@ -31,6 +31,7 @@ VolleyTrip 是一款地圖功能導向的全端應用，專為排球球迷設計
 | 帳密登入 | 本地帳號註冊 / 登入 / 修改密碼，JWT 存在 httpOnly cookie（前端程式讀不到），可一鍵登出所有裝置 |
 | 行程 CRUD | 建立、編輯、刪除行程及每日停靠點 |
 | 52 支球隊與球員名單 | 2026-27 賽季四國頂級聯賽（SuperLega、SV.League、TAURON Liga、Efeler Ligi）完整球隊，球隊頁列出球員名單（背號、位置、國籍） |
+| 聯賽賽程 | 球隊頁列出接下來的比賽與已賽結果（主客場、當地時間、比分）；主場比賽可直接按「Plan trip」建立行程，比賽日自動帶入 |
 | 管理後台 | 管理員可新增/刪除球隊、策展景點、管理會員 |
 | 明亮 UI | FixIt 風格極簡明亮介面（花青藍 + 蓮瓣紅） |
 | 安全與穩定 | 統一錯誤處理、輸入驗證、CSRF 防護、安全性 header（CSP、禁止被 iframe 嵌入）、跨 instance 共用的速率限制、登入失效自動登出；部署新版後自動重新載入，不會白畫面 |
@@ -79,9 +80,11 @@ volleyball-trip/
 │   │   │   ├── schema.ts       # 資料表定義
 │   │   │   ├── seed.ts         # 預設 admin + 套用球隊資料
 │   │   │   ├── syncTeams.ts    # 把 data/ 的球隊與名單同步進資料庫（每個資料版本只跑一次）
+│   │   │   ├── syncMatches.ts  # 把 data/matches.ts 的賽程同步進 matches 表（同上）
 │   │   │   ├── data/
 │   │   │   │   ├── teams.ts    # 本季 52 支球隊、改名對照、已離開聯賽的球隊
-│   │   │   │   └── rosters.ts  # 球員名單（含來源網址與擷取日期）
+│   │   │   │   ├── rosters.ts  # 球員名單（含來源網址與擷取日期）
+│   │   │   │   └── matches.ts  # 各聯賽賽程（含來源網址、時區與擷取日期）
 │   │   │   └── curatedPlaces.ts# 手工策展景點資料（25+ 城市）
 │   │   ├── auth/
 │   │   │   └── session.ts      # session cookie 讀寫、JWT 簽發 / 驗證、CSRF 檢查
@@ -286,13 +289,18 @@ VITE_API_BASE_URL=http://localhost:3001   # 選填，只用於景點照片網址
 |------|------|------|
 | GET | `/api/teams` | 取得本季球隊（支援 `?league=` `?country=` 篩選；已離開聯賽的球隊不列出） |
 | GET | `/api/teams/leagues` | 依國家分組的聯賽清單 |
-| GET | `/api/teams/:id` | 單一球隊詳細資訊與球員名單（`{ team, players }`）；已離開聯賽的球隊仍可讀取，舊行程才連得到 |
+| GET | `/api/teams/:id` | 單一球隊詳細資訊、球員名單與賽程（`{ team, players, matches, schedule }`）；`matches` 為該隊主客場比賽，`schedule` 是聯賽賽程的來源網址、時區、是否已公布整季與擷取日期。已離開聯賽的球隊仍可讀取，舊行程才連得到 |
 
 **每季更新球隊與名單**
 - 球隊在 `backend/src/db/data/teams.ts`，名單在 `backend/src/db/data/rosters.ts`。改完後把 `TEAM_DATA_VERSION` 換成新值。
 - 部署後，每個 instance 第一次處理請求時會比對 `app_meta` 裡的版本，不同就在一個 transaction 內套用：改名（`formerNames`）直接更新原本那一列，已規劃的行程不受影響；新球隊新增；`RETIRED_TEAMS` 設為 `is_active = false`（不刪除，否則會連帶刪掉使用者的行程）；名單整份替換。正式環境不需要手動執行 seed。
 - 名單來源：SuperLega 為 legavolley.it 球隊頁、SV.League 為 svleague.jp 球員頁、TAURON Liga 為 tauronliga.pl 球隊頁、Efeler Ligi 為官方統計網站 efeler.volleystation.com 的球隊頁。只有 SuperLega 提供國籍；Efeler Ligi 的球員名字沒有土耳其字母（例如 Karatas 而非 Karataş），照來源原樣保留。該網站會擋自動抓取，更新時要用瀏覽器打開球隊頁，從頁面上的 Squad 區塊擷取。
 - 名單會在賽季中變動，球隊頁會顯示擷取日期與來源連結。
+
+**更新賽程**
+- 賽程在 `backend/src/db/data/matches.ts`，一場一行：`輪次|日期|時間|主隊|客隊|球場|比分|旗標`。日期與時間是該聯賽所在國的當地時間；時間空白代表聯賽還沒排定；球場空白就用主隊的主場；比分是主隊在前的局數（例如 `3-1`）；旗標 `tbc` 表示聯賽只公布了該輪的日期。改完後把 `MATCH_DATA_VERSION` 換成新值，部署後會像球隊資料一樣自動整份替換 `matches` 表。
+- 來源：SuperLega 為 legavolley.it/calendario（Andata 與 Ritorno 兩頁）；TAURON Liga 為 tauronliga.pl/games.html（26 輪都在同一頁，左邊是主隊，頁面沒有球場）；SV.League 為 svleague.jp/match/sv/men/，一頁只顯示一個比賽日，要逐日讀取（`?s=2026&y=年&m=月&d=日&mode=ajax`）；Efeler Ligi 為 efeler.volleystation.com/tr/schedule/，官方每次只公布接下來幾輪（`complete: false`），而且網站擋自動抓取，要用瀏覽器打開頁面擷取。
+- 比賽會因電視轉播或盃賽改期，球隊頁會顯示擷取日期，並連到官方賽程。
 - 波蘭聯賽自 2026-27 起改名 TAURON Liga，資料庫中的 `league` 仍是 `PlusLiga`，前端顯示名稱由 `LEAGUE_DISPLAY` 對應。
 
 > 球隊 API 的成功回應會讓 Vercel CDN 快取 5 分鐘（`s-maxage=300`，之後最多再用舊資料 50 分鐘並在背景更新），404 和錯誤不會被快取。所以管理員新增或刪除球隊後，前台的球隊列表最多晚 5 分鐘更新；管理後台會帶 `_` 參數略過快取，馬上看到變更。

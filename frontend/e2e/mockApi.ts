@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import type { Itinerary, ItineraryStop, Player, Team, User } from '../src/types';
+import type { Itinerary, ItineraryStop, LeagueSchedule, Match, Player, Team, User } from '../src/types';
 
 /**
  * An in-memory stand-in for the backend, answering the /api calls the pages
@@ -28,6 +28,23 @@ export const PLAYERS: Record<number, Player[]> = {
     { id: 2, number: 16, name: 'Kamil Semeniuk', local_name: null, position: 'OH', nationality: 'POL' },
     { id: 3, number: 10, name: 'Luca Loreti', local_name: null, position: 'L', nationality: 'ITA' },
   ],
+};
+
+// Dates far in the past and future, so "upcoming" doesn't depend on when the tests run.
+const match = (m: Partial<Match>): Match => ({
+  id: 1, round: 1, match_date: '2099-01-10', start_time: '18:00', date_confirmed: true, is_home: true,
+  opponent_id: 2, opponent_name: 'Cuneo Volley', opponent_short_name: 'Cuneo', venue: 'PalaBarton',
+  home_sets: null, away_sets: null, ...m,
+});
+export const MATCHES: Record<number, Match[]> = {
+  1: [
+    match({ id: 1, round: 1, match_date: '2020-10-18', is_home: false, venue: 'Pala UBI Banca', home_sets: 2, away_sets: 3 }),
+    match({ id: 2, round: 12, match_date: '2099-01-10' }),
+    match({ id: 3, round: 13, match_date: '2099-01-17', start_time: null, is_home: false, venue: 'Pala UBI Banca' }),
+  ],
+};
+export const SCHEDULE: LeagueSchedule = {
+  source_url: 'https://www.legavolley.it/calendario/', timezone: 'Europe/Rome', complete: true, updated_on: '2026-12-09',
 };
 
 type Options = { signedIn?: boolean; itineraries?: Itinerary[] };
@@ -108,7 +125,7 @@ export async function mockApi(page: Page, opts: Options = {}): Promise<MockApi> 
     if (method === 'GET' && (m = path.match(/^\/teams\/(\d+)$/))) {
       const team = TEAMS.find(t => t.id === Number(m![1]));
       return team
-        ? json(route, 200, { team, players: PLAYERS[team.id] ?? [] })
+        ? json(route, 200, { team, players: PLAYERS[team.id] ?? [], matches: MATCHES[team.id] ?? [], schedule: SCHEDULE })
         : json(route, 404, { error: 'Team not found' });
     }
     if (method === 'GET' && path === '/places/nearby') return json(route, 200, { results: [], status: 'OK' });

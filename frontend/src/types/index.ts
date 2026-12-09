@@ -53,6 +53,34 @@ export interface Player {
   nationality: string | null;
 }
 
+/** A league match of one team, seen from that team's side. */
+export interface Match {
+  id: number;
+  round: number;
+  /** Local date in the league's country, YYYY-MM-DD. */
+  match_date: string;
+  /** Local start time, HH:MM; null until the league fixes it. */
+  start_time: string | null;
+  /** False when the league lists only the round's date for this match. */
+  date_confirmed: boolean;
+  is_home: boolean;
+  opponent_id: number;
+  opponent_name: string;
+  opponent_short_name: string;
+  venue: string | null;
+  home_sets: number | null;
+  away_sets: number | null;
+}
+
+export interface LeagueSchedule {
+  source_url: string;
+  /** IANA time zone the league's dates and times are in. */
+  timezone: string;
+  /** False while the league has announced only part of the season. */
+  complete: boolean;
+  updated_on: string;
+}
+
 export interface ItineraryStop {
   id: number;
   itinerary_id: number;
