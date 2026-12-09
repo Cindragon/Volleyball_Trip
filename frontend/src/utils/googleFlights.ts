@@ -41,13 +41,17 @@ export function addDays(date: string, days: number): string {
 
 /**
  * The flight link for a team's home city, or null when no airport is known for it.
- * With a visit date the link is a round trip: out on the first day of the trip,
- * back on its last day (`tripDays` long, the match on day 1).
+ * With a start date the link is a round trip: out on the first day of the trip,
+ * back on its last day (`tripDays` long).
  */
-export function teamFlightsUrl(city: string, visitDate?: string, tripDays = 1): string | null {
+export function teamFlightsUrl(
+  city: string,
+  trip: { startDate?: string; tripDays?: number; from?: string } = {},
+): string | null {
   const airports = airportsForCity(city);
   if (airports.length === 0) return null;
-  if (!visitDate) return googleFlightsUrl({ to: airports[0] });
-  const outbound = visitDate.slice(0, 10);
-  return googleFlightsUrl({ to: airports[0], outbound, return: addDays(outbound, Math.max(1, tripDays) - 1) });
+  const { startDate, tripDays = 1, from } = trip;
+  if (!startDate) return googleFlightsUrl({ to: airports[0], from });
+  const outbound = startDate.slice(0, 10);
+  return googleFlightsUrl({ to: airports[0], from, outbound, return: addDays(outbound, Math.max(1, tripDays) - 1) });
 }

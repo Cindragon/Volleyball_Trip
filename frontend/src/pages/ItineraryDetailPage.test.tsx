@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   get: (() => Promise.resolve({ data: {} })) as (id: number) => Promise<unknown>,
   deleted: [] as unknown[][],
   ordered: [] as unknown[][],
+  searched: [] as unknown[],
   setDayStops: (() => Promise.resolve({ data: { stops: [] } })) as (...args: unknown[]) => Promise<unknown>,
 }));
 vi.mock('../services/api', () => ({
@@ -16,7 +17,7 @@ vi.mock('../services/api', () => ({
     deleteStop: (...args: unknown[]) => { api.deleted.push(args); return Promise.resolve(); },
     setDayStops: (...args: unknown[]) => { api.ordered.push(args); return api.setDayStops(...args); },
   },
-  placesApi: { nearby: () => Promise.resolve({ data: { results: [] } }) },
+  placesApi: { nearby: (params: unknown) => { api.searched.push(params); return Promise.resolve({ data: { results: [] } }); } },
 }));
 // Google Maps needs a browser and a key; the map has its own small surface.
 vi.mock('../components/Itinerary/TripMap', () => ({
@@ -43,6 +44,8 @@ function renderPage() {
 beforeEach(() => {
   api.deleted = [];
   api.ordered = [];
+  api.searched = [];
+  localStorage.clear();
   api.get = () => Promise.resolve({ data: { itinerary: makeItinerary({ stops }) } });
 });
 
@@ -59,7 +62,7 @@ describe('ItineraryDetailPage', () => {
   it('links to a round-trip Google Flights search for the trip dates', async () => {
     api.get = () => Promise.resolve({ data: { itinerary: makeItinerary({ team_city: 'Cuneo', stops }) } });
     renderPage();
-    const link = await screen.findByRole('link', { name: /flights to TRN/i });
+    const link = await screen.findByRole('link', { name: /to TRN on Google Flights/i });
     const url = new URL(link.getAttribute('href')!);
     expect(url.origin + url.pathname).toBe('https://www.google.com/travel/flights');
     expect(url.searchParams.get('q')).toBe('Flights from TPE to TRN on 2026-12-05 through 2026-12-06');
@@ -80,7 +83,7 @@ describe('ItineraryDetailPage', () => {
     expect(screen.getByText('Langhe vineyards')).toBeInTheDocument();
     expect(screen.queryByText('Mole Antonelliana')).not.toBeInTheDocument();
 
-    const link = screen.getByRole('link', { name: /flights to TRN/i });
+    const link = screen.getByRole('link', { name: /to TRN on Google Flights/i });
     expect(new URL(link.getAttribute('href')!).searchParams.get('q'))
       .toBe('Flights from TPE to TRN on 2026-12-05 through 2026-12-09');
   });
@@ -110,6 +113,43 @@ describe('ItineraryDetailPage', () => {
     await waitFor(() => expect(api.ordered).toEqual([[7, 2, [3, 1]]]));
     await waitFor(() => expect(screen.queryByText('Mole Antonelliana')).not.toBeInTheDocument());
     expect(screen.getByRole('tab', { name: /Day 2/ })).toHaveTextContent('(2)');
+  });
+
+  it('dates the days around a match on day 3 and flies out on day 1', async () => {
+    api.get = () => Promise.resolve({ data: { itinerary: makeItinerary({
+      team_city: 'Cuneo', duration_days: 5, match_day: 3, visit_date: '2026-12-05',
+      stops: [makeStop({ id: 5, name: 'Pala Gianni Asti tour', day: 3 })],
+    }) } });
+    renderPage();
+    const tabs = await screen.findAllByRole('tab');
+    expect(tabs[0]).toHaveTextContent('Day 1 — Thu, Dec 3');
+    expect(tabs[2]).toHaveTextContent('🏐 Day 3 — Sat, Dec 5');
+    expect(tabs[0]).not.toHaveTextContent('🏐');
+
+    const link = screen.getByRole('link', { name: /to TRN on Google Flights/i });
+    expect(new URL(link.getAttribute('href')!).searchParams.get('q'))
+      .toBe('Flights from TPE to TRN on 2026-12-03 through 2026-12-07');
+
+    fireEvent.click(tabs[2]);
+    expect(screen.getByText('Match venue')).toBeInTheDocument();
+  });
+
+  it('shows where the user sleeps each night and offers to find a hotel', async () => {
+    api.get = () => Promise.resolve({ data: { itinerary: makeItinerary({
+      duration_days: 3,
+      stops: [makeStop({ id: 6, name: 'Hotel Principi', day: 1, category: 'lodging' })],
+    }) } });
+    renderPage();
+    expect(await screen.findByText('Hotel Principi', { selector: 'strong' })).toBeInTheDocument();
+
+    // No night after the last day.
+    fireEvent.click(screen.getByRole('tab', { name: /Day 3/ }));
+    expect(screen.queryByText(/night 3/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Day 2/ }));
+    expect(screen.getByText('No hotel for night 2 yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Find a hotel' }));
+    await waitFor(() => expect(api.searched.at(-1)).toMatchObject({ type: 'lodging' }));
   });
 
   it('shows no flight link for a city with no known airport', async () => {

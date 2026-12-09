@@ -34,6 +34,16 @@ async function runUpgrades(): Promise<void> {
       END IF;
     END $$
   `;
+  // Which day of the trip the match is on (visit_date is the match date).
+  // Every trip so far started on match day.
+  await sql`ALTER TABLE itineraries ADD COLUMN IF NOT EXISTS match_day SMALLINT NOT NULL DEFAULT 1`;
+  await sql`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'itineraries_match_day_range') THEN
+        ALTER TABLE itineraries ADD CONSTRAINT itineraries_match_day_range CHECK (match_day BETWEEN 1 AND duration_days);
+      END IF;
+    END $$
+  `;
   // Stops were limited to days 1 and 2 by an unnamed check; allow every day of a trip.
   await sql`ALTER TABLE itinerary_stops DROP CONSTRAINT IF EXISTS itinerary_stops_day_check`;
   await sql`

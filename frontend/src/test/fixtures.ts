@@ -23,6 +23,7 @@ export function makeItinerary(overrides: Partial<Itinerary> = {}): Itinerary {
     title: 'Turin weekend',
     visit_date: '2026-12-05',
     duration_days: 2,
+    match_day: 1,
     notes: 'Bring the scarf',
     created_at: '2026-11-20T00:00:00Z',
     updated_at: '2026-11-20T00:00:00Z',

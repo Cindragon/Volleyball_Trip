@@ -296,7 +296,7 @@ describe('itineraries', () => {
       .send({ team_id: 1, title: 'Trip', visit_date: '2026-12-01' });
     expect(res.status).toBe(201);
     expect(sqlText(2)).toContain('duration_days');
-    expect(sqlValues(2).at(-1)).toBe(5);
+    expect(sqlValues(2).at(-2)).toBe(5);
   });
 
   it('stores the trip length the user chose', async () => {
@@ -307,13 +307,13 @@ describe('itineraries', () => {
       .mockResolvedValueOnce([{ id: 8 }]);
     await request(app).post('/api/itineraries').set(auth)
       .send({ team_id: 1, title: 'Trip', visit_date: '2026-12-01', duration_days: 9 });
-    expect(sqlValues(2).at(-1)).toBe(9);
+    expect(sqlValues(2).at(-2)).toBe(9);
   });
 
   it('lengthens a trip', async () => {
     sqlMock
       .mockResolvedValueOnce([ACTIVE_USER])
-      .mockResolvedValueOnce([{ id: 3 }])           // ownership
+      .mockResolvedValueOnce([{ id: 3, duration_days: 2, match_day: 1 }]) // ownership
       .mockResolvedValueOnce([{ last_day: 2 }])     // last day with stops
       .mockResolvedValueOnce([])                    // update
       .mockResolvedValueOnce([{ id: 3, duration_days: 7 }]);
@@ -326,7 +326,7 @@ describe('itineraries', () => {
   it('refuses to shorten a trip past a day that still has stops', async () => {
     sqlMock
       .mockResolvedValueOnce([ACTIVE_USER])
-      .mockResolvedValueOnce([{ id: 3 }])
+      .mockResolvedValueOnce([{ id: 3, duration_days: 5, match_day: 1 }])
       .mockResolvedValueOnce([{ last_day: 4 }]);
     const res = await request(app).put('/api/itineraries/3').set(auth).send({ duration_days: 3 });
     expect(res.status).toBe(409);
@@ -339,6 +339,50 @@ describe('itineraries', () => {
     const res = await request(app).put('/api/itineraries/3').set(auth).send({ duration_days: MAX_TRIP_DAYS + 1 });
     expect(res.status).toBe(400);
     expect(sqlMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('stores the match day and defaults it to day 1', async () => {
+    const create = async (extra: object) => {
+      sqlMock.mockReset();
+      sqlMock.mockResolvedValue([]);
+      sqlMock
+        .mockResolvedValueOnce([ACTIVE_USER])
+        .mockResolvedValueOnce([{ id: 1 }])
+        .mockResolvedValueOnce([{ id: 8 }])
+        .mockResolvedValueOnce([{ id: 8 }]);
+      const res = await request(app).post('/api/itineraries').set(auth)
+        .send({ team_id: 1, title: 'Trip', visit_date: '2026-12-01', ...extra });
+      return { res, values: sqlMock.mock.calls.length > 2 ? sqlValues(2) : [] };
+    };
+    expect((await create({})).values.slice(-2)).toEqual([5, 1]);
+    expect((await create({ duration_days: 5, match_day: 3 })).values.slice(-2)).toEqual([5, 3]);
+    const late = await create({ duration_days: 3, match_day: 4 });
+    expect(late.res.status).toBe(400);
+    expect(late.res.body.error).toMatch(/match_day/);
+  });
+
+  it('moves the match day within the trip', async () => {
+    sqlMock
+      .mockResolvedValueOnce([ACTIVE_USER])
+      .mockResolvedValueOnce([{ id: 3, duration_days: 5, match_day: 1 }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 3, match_day: 4 }]);
+    const res = await request(app).put('/api/itineraries/3').set(auth).send({ match_day: 4 });
+    expect(res.status).toBe(200);
+    expect(sqlText(2)).toContain('match_day  = COALESCE(');
+    expect(sqlValues(2)).toContain(4);
+  });
+
+  it.each([
+    ['a match day after the trip', { match_day: 6 }, 400],
+    ['shortening the trip past the match day', { duration_days: 3 }, 409],
+  ])('refuses %s', async (_label, body, status) => {
+    sqlMock
+      .mockResolvedValueOnce([ACTIVE_USER])
+      .mockResolvedValueOnce([{ id: 3, duration_days: 5, match_day: 4 }]);
+    const res = await request(app).put('/api/itineraries/3').set(auth).send(body);
+    expect(res.status).toBe(status);
+    expect(sqlMock).toHaveBeenCalledTimes(2); // no update
   });
 
   it('clears notes when an empty string is sent', async () => {

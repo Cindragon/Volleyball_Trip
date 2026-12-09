@@ -7,6 +7,7 @@ export const MAX_LENGTH = {
   stopName: 200,
   address: 300,
   city: 100,
+  keyword: 100,
   teamName: 120,
   shortName: 40,
   league: 60,

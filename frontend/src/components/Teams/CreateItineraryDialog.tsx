@@ -14,7 +14,7 @@ import type { Team } from '../../types';
 import { getErrorMessage } from '../../utils/errors';
 import { MAX_LENGTH, maxLengthProps } from '../../utils/limits';
 import { DEFAULT_TRIP_DAYS } from '../../utils/tripLength';
-import TripLengthField from '../Itinerary/TripLengthField';
+import TripLengthField, { MatchDayField } from '../Itinerary/TripLengthField';
 
 interface Props {
   team: Team;
@@ -27,6 +27,7 @@ export default function CreateItineraryDialog({ team, open, onClose, onCreated }
   const [title, setTitle] = useState(`${team.short_name} Pilgrimage`);
   const [visitDate, setVisitDate] = useState('');
   const [durationDays, setDurationDays] = useState(DEFAULT_TRIP_DAYS);
+  const [matchDay, setMatchDay] = useState(1);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -41,6 +42,7 @@ export default function CreateItineraryDialog({ team, open, onClose, onCreated }
         title,
         visit_date: visitDate,
         duration_days: durationDays,
+        match_day: Math.min(matchDay, durationDays),
         notes,
       });
       onCreated(data.itinerary.id);
@@ -88,7 +90,7 @@ export default function CreateItineraryDialog({ team, open, onClose, onCreated }
             size="small"
           />
           <TextField
-            label="Match date (Day 1)"
+            label="Match date"
             type="date"
             value={visitDate}
             onChange={(e) => setVisitDate(e.target.value)}
@@ -98,7 +100,8 @@ export default function CreateItineraryDialog({ team, open, onClose, onCreated }
             slotProps={{ inputLabel: { shrink: true } }}
             helperText="The date you'll attend the match"
           />
-          <TripLengthField value={durationDays} onChange={setDurationDays} helperText="Starting on the match day" />
+          <TripLengthField value={durationDays} onChange={setDurationDays} />
+          {durationDays > 1 && <MatchDayField value={matchDay} days={durationDays} onChange={setMatchDay} />}
           <TextField
             label="Notes (optional)"
             value={notes}
