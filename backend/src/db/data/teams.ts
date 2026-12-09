@@ -17,7 +17,7 @@
  * 'PlusLiga' so existing filters and links keep working.
  */
 
-export const TEAM_DATA_VERSION = '2026-27.1';
+export const TEAM_DATA_VERSION = '2026-27.2';
 
 export interface TeamSeed {
   name: string;

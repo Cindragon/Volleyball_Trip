@@ -58,11 +58,11 @@ VolleyTrip 是一款地圖功能導向的全端應用，專為排球球迷設計
 
 | 聯賽 | 國家 | 球隊數 |
 |------|------|--------|
-| SuperLega 2025-26 | 義大利 | 12 |
-| SV.League 2024-25 | 日本 | 9 |
-| PlusLiga 2025-26 | 波蘭 | 14 |
-| Efeler Ligi 2025-26 | 土耳其 | 13 |
-| **總計** | | **50** |
+| SuperLega 2026-27 | 義大利 | 12 |
+| SV.League 2026-27 | 日本 | 12 |
+| TAURON Liga 2026-27 | 波蘭 | 14 |
+| Efeler Ligi 2026-27 | 土耳其 | 14 |
+| **總計** | | **52** |
 
 ---
 
@@ -291,7 +291,7 @@ VITE_API_BASE_URL=http://localhost:3001   # 選填，只用於景點照片網址
 **每季更新球隊與名單**
 - 球隊在 `backend/src/db/data/teams.ts`，名單在 `backend/src/db/data/rosters.ts`。改完後把 `TEAM_DATA_VERSION` 換成新值。
 - 部署後，每個 instance 第一次處理請求時會比對 `app_meta` 裡的版本，不同就在一個 transaction 內套用：改名（`formerNames`）直接更新原本那一列，已規劃的行程不受影響；新球隊新增；`RETIRED_TEAMS` 設為 `is_active = false`（不刪除，否則會連帶刪掉使用者的行程）；名單整份替換。正式環境不需要手動執行 seed。
-- 名單來源：SuperLega 為 legavolley.it 球隊頁、SV.League 為 svleague.jp 球員頁、TAURON Liga 為 tauronliga.pl 球隊頁。Efeler Ligi 官方統計網站無法自動讀取，目前沒有名單，球隊頁顯示「Roster not available yet」並連到官網。
+- 名單來源：SuperLega 為 legavolley.it 球隊頁、SV.League 為 svleague.jp 球員頁、TAURON Liga 為 tauronliga.pl 球隊頁、Efeler Ligi 為官方統計網站 efeler.volleystation.com 的球隊頁。只有 SuperLega 提供國籍；Efeler Ligi 的球員名字沒有土耳其字母（例如 Karatas 而非 Karataş），照來源原樣保留。該網站會擋自動抓取，更新時要用瀏覽器打開球隊頁，從頁面上的 Squad 區塊擷取。
 - 名單會在賽季中變動，球隊頁會顯示擷取日期與來源連結。
 - 波蘭聯賽自 2026-27 起改名 TAURON Liga，資料庫中的 `league` 仍是 `PlusLiga`，前端顯示名稱由 `LEAGUE_DISPLAY` 對應。
 
