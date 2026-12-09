@@ -350,6 +350,57 @@ router.put('/:id/stops/:sid', async (req: AuthRequest, res: Response): Promise<v
   res.json({ stop });
 });
 
+// PUT /api/itineraries/:id/days/:day/stops  { stop_ids: number[] }
+// Puts the listed stops on that day in that order. Reorders a day, or moves a
+// stop to another day by listing it with the target day's stops, in one update.
+router.put('/:id/days/:day/stops', async (req: AuthRequest, res: Response): Promise<void> => {
+  const [itinerary] = await sql`
+    SELECT id, duration_days FROM itineraries WHERE id = ${req.params.id} AND user_id = ${req.userId}
+  `;
+  if (!itinerary) {
+    res.status(404).json({ error: 'Itinerary not found' });
+    return;
+  }
+
+  const dayParam = String(req.params.day);
+  const day = /^\d{1,2}$/.test(dayParam) ? Number(dayParam) : NaN;
+  if (!isDayCount(day, itinerary.duration_days)) {
+    res.status(400).json({ error: `day must be a whole number from 1 to ${itinerary.duration_days}` });
+    return;
+  }
+  const ids: unknown = req.body?.stop_ids;
+  if (
+    !Array.isArray(ids) || ids.length > MAX_STOPS_PER_ITINERARY
+    || !ids.every(v => Number.isInteger(v) && v > 0 && v <= 2147483647)
+    || new Set(ids).size !== ids.length
+  ) {
+    res.status(400).json({ error: `stop_ids must be a list of at most ${MAX_STOPS_PER_ITINERARY} distinct stop ids` });
+    return;
+  }
+
+  if (ids.length > 0) {
+    const [{ count }] = await sql`
+      SELECT count(*)::int AS count FROM itinerary_stops
+      WHERE itinerary_id = ${req.params.id} AND id = ANY(${ids}::int[])
+    `;
+    if (count !== ids.length) {
+      res.status(404).json({ error: 'Stop not found' });
+      return;
+    }
+    await sql`
+      UPDATE itinerary_stops AS s
+      SET day = ${day}, order_index = o.ord - 1
+      FROM unnest(${ids}::int[]) WITH ORDINALITY AS o(id, ord)
+      WHERE s.id = o.id AND s.itinerary_id = ${req.params.id}
+    `;
+  }
+
+  const stops = await sql`
+    SELECT * FROM itinerary_stops WHERE itinerary_id = ${req.params.id} ORDER BY day, order_index, id
+  `;
+  res.json({ stops });
+});
+
 // DELETE /api/itineraries/:id/stops/:sid
 router.delete('/:id/stops/:sid', async (req: AuthRequest, res: Response): Promise<void> => {
   const [itinerary] = await sql`

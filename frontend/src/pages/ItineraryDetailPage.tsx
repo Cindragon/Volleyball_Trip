@@ -27,6 +27,7 @@ import { teamFlightsUrl } from '../utils/googleFlights';
 import { airportsForCity } from '../utils/airports';
 import { addDays } from '../utils/googleFlights';
 import { tripDayNumbers, tripDaysOf, tripLengthLabel } from '../utils/tripLength';
+import { idsWithMovedStop, shiftedIds, stopsOnDay } from '../utils/stopOrder';
 
 export default function ItineraryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -52,7 +53,7 @@ export default function ItineraryDetailPage() {
   // A trip shortened while on a later tab falls back to its last day.
   const activeTab = Math.min(dayTab, tripDays - 1);
   const currentDay = activeTab + 1;
-  const stopsOn = (day: number) => stops.filter(s => s.day === day);
+  const stopsOn = (day: number) => stopsOnDay(stops, day);
   const currentStops = stopsOn(currentDay);
 
   const handleStopDeleted = (stopId: number) => {
@@ -66,6 +67,16 @@ export default function ItineraryDetailPage() {
       ? { ...prev, stops: prev.stops!.map(s => s.id === updated.id ? updated : s) }
       : prev);
   };
+
+  // The API returns every stop of the trip in its new order.
+  const setDayOrder = async (day: number, stopIds: number[]) => {
+    const { data } = await itinerariesApi.setDayStops(Number(id), day, stopIds);
+    setItinerary(prev => prev ? { ...prev, stops: data.stops } : prev);
+  };
+  const handleShift = (stop: ItineraryStop, direction: -1 | 1) =>
+    setDayOrder(stop.day, shiftedIds(stopsOn(stop.day), stop.id, direction));
+  const handleMoveToDay = (stop: ItineraryStop, day: number) =>
+    setDayOrder(day, idsWithMovedStop(stopsOn(day), stop.id));
 
   const handleStopAdded = (stop: ItineraryStop) => {
     setItinerary(prev => prev
@@ -181,9 +192,11 @@ export default function ItineraryDetailPage() {
                     </CardContent>
                   </Card>
                 )}
-                {currentStops.map(stop => (
+                {currentStops.map((stop, i) => (
                   <StopCard key={stop.id} stop={stop} itineraryId={itinerary.id}
-                    onDeleted={handleStopDeleted} onUpdated={handleStopUpdated} />
+                    onDeleted={handleStopDeleted} onUpdated={handleStopUpdated}
+                    tripDays={tripDays} canMoveUp={i > 0} canMoveDown={i < currentStops.length - 1}
+                    onShift={dir => handleShift(stop, dir)} onMoveToDay={day => handleMoveToDay(stop, day)} />
                 ))}
               </Box>
             )}

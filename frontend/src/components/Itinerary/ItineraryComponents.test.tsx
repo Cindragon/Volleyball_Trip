@@ -67,6 +67,30 @@ describe('StopCard', () => {
   });
 });
 
+describe('StopCard moves', () => {
+  it('offers only the other days and shows the error when a move fails', async () => {
+    const onMoveToDay = vi.fn(() => Promise.reject(apiError(404, 'Stop not found')));
+    render(<StopCard stop={makeStop({ day: 2 })} itineraryId={7} onDeleted={vi.fn()} onUpdated={vi.fn()}
+      tripDays={3} onShift={vi.fn(() => Promise.resolve())} onMoveToDay={onMoveToDay} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /to another day/ }));
+    const items = (await screen.findAllByRole('menuitem')).map(i => i.textContent);
+    expect(items).toEqual(['Move to Day 1', 'Move to Day 3']);
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move to Day 3' }));
+    expect(await screen.findByText('Stop not found')).toBeInTheDocument();
+    expect(onMoveToDay).toHaveBeenCalledWith(3);
+  });
+
+  it('hides the day menu for a one-day trip and disables moves at the ends', () => {
+    render(<StopCard stop={makeStop()} itineraryId={7} onDeleted={vi.fn()} onUpdated={vi.fn()}
+      tripDays={1} canMoveUp={false} canMoveDown onShift={vi.fn(() => Promise.resolve())} onMoveToDay={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /to another day/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /up$/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /down$/ })).toBeEnabled();
+  });
+});
+
 describe('EditItineraryDialog', () => {
   it('limits field lengths and saves the changes', async () => {
     const itinerary = makeItinerary();

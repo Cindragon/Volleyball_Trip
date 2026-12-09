@@ -7,11 +7,14 @@ import { makeItinerary, makeStop } from '../test/fixtures';
 const api = vi.hoisted(() => ({
   get: (() => Promise.resolve({ data: {} })) as (id: number) => Promise<unknown>,
   deleted: [] as unknown[][],
+  ordered: [] as unknown[][],
+  setDayStops: (() => Promise.resolve({ data: { stops: [] } })) as (...args: unknown[]) => Promise<unknown>,
 }));
 vi.mock('../services/api', () => ({
   itinerariesApi: {
     get: (id: number) => api.get(id),
     deleteStop: (...args: unknown[]) => { api.deleted.push(args); return Promise.resolve(); },
+    setDayStops: (...args: unknown[]) => { api.ordered.push(args); return api.setDayStops(...args); },
   },
   placesApi: { nearby: () => Promise.resolve({ data: { results: [] } }) },
 }));
@@ -39,6 +42,7 @@ function renderPage() {
 
 beforeEach(() => {
   api.deleted = [];
+  api.ordered = [];
   api.get = () => Promise.resolve({ data: { itinerary: makeItinerary({ stops }) } });
 });
 
@@ -79,6 +83,33 @@ describe('ItineraryDetailPage', () => {
     const link = screen.getByRole('link', { name: /flights to TRN/i });
     expect(new URL(link.getAttribute('href')!).searchParams.get('q'))
       .toBe('Flights from TPE to TRN on 2026-12-05 through 2026-12-09');
+  });
+
+  it('moves a stop up within its day', async () => {
+    api.setDayStops = () => Promise.resolve({ data: { stops: [
+      { ...stops[1], order_index: 0 }, { ...stops[0], order_index: 1 }, stops[2],
+    ] } });
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Move Mole Antonelliana up' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move Museo Egizio up' }));
+    await waitFor(() => expect(api.ordered).toEqual([[7, 1, [2, 1]]]));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Move Museo Egizio up' })).toBeDisabled());
+    expect(screen.getAllByRole('button', { name: /^Move .* up$/ }).map(b => b.getAttribute('aria-label')))
+      .toEqual(['Move Museo Egizio up', 'Move Mole Antonelliana up']);
+  });
+
+  it('moves a stop to the end of another day', async () => {
+    api.setDayStops = () => Promise.resolve({ data: { stops: [
+      stops[1], { ...stops[2], order_index: 0 }, { ...stops[0], day: 2, order_index: 1 },
+    ] } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Move Mole Antonelliana to another day' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to Day 2' }));
+
+    await waitFor(() => expect(api.ordered).toEqual([[7, 2, [3, 1]]]));
+    await waitFor(() => expect(screen.queryByText('Mole Antonelliana')).not.toBeInTheDocument());
+    expect(screen.getByRole('tab', { name: /Day 2/ })).toHaveTextContent('(2)');
   });
 
   it('shows no flight link for a city with no known airport', async () => {
