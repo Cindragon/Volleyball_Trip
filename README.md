@@ -30,7 +30,7 @@ VolleyTrip 是一款地圖功能導向的全端應用，專為排球球迷設計
 | 周邊搜尋 | Google Places API + 手工策展景點資料雙層備援 |
 | 帳密登入 | 本地帳號註冊 / 登入 / 修改密碼，JWT 存在 httpOnly cookie（前端程式讀不到），可一鍵登出所有裝置 |
 | 行程 CRUD | 建立、編輯、刪除行程及每日停靠點 |
-| 50 支球隊 | 涵蓋四國頂級聯賽完整球隊資料 |
+| 52 支球隊與球員名單 | 2026-27 賽季四國頂級聯賽（SuperLega、SV.League、TAURON Liga、Efeler Ligi）完整球隊，球隊頁列出球員名單（背號、位置、國籍） |
 | 管理後台 | 管理員可新增/刪除球隊、策展景點、管理會員 |
 | 明亮 UI | FixIt 風格極簡明亮介面（花青藍 + 蓮瓣紅） |
 | 安全與穩定 | 統一錯誤處理、輸入驗證、CSRF 防護、安全性 header（CSP、禁止被 iframe 嵌入）、跨 instance 共用的速率限制、登入失效自動登出；部署新版後自動重新載入，不會白畫面 |
@@ -77,7 +77,11 @@ volleyball-trip/
 │   │   ├── db/
 │   │   │   ├── database.ts     # Neon PostgreSQL 連線（@neondatabase/serverless）
 │   │   │   ├── schema.ts       # 資料表定義
-│   │   │   ├── seed.ts         # 球隊種子資料（50 支）+ 預設 admin
+│   │   │   ├── seed.ts         # 預設 admin + 套用球隊資料
+│   │   │   ├── syncTeams.ts    # 把 data/ 的球隊與名單同步進資料庫（每個資料版本只跑一次）
+│   │   │   ├── data/
+│   │   │   │   ├── teams.ts    # 本季 52 支球隊、改名對照、已離開聯賽的球隊
+│   │   │   │   └── rosters.ts  # 球員名單（含來源網址與擷取日期）
 │   │   │   └── curatedPlaces.ts# 手工策展景點資料（25+ 城市）
 │   │   ├── auth/
 │   │   │   └── session.ts      # session cookie 讀寫、JWT 簽發 / 驗證、CSRF 檢查
@@ -172,7 +176,7 @@ cp .env.example .env
 # 編輯 .env，填入 DATABASE_URL（開發用的 Neon branch，見下方「開發資料庫」）、GOOGLE_MAPS_API_KEY 與 JWT_SECRET
 npm install
 npm run migrate # 在 Neon 上建立資料表
-npm run seed    # 種入 50 支球隊、建立預設 admin
+npm run seed    # 種入 52 支球隊與球員名單、建立預設 admin
 npm run dev     # 啟動於 http://localhost:3001
 ```
 
@@ -280,9 +284,16 @@ VITE_API_BASE_URL=http://localhost:3001   # 選填，只用於景點照片網址
 ### 球隊
 | 方法 | 路徑 | 說明 |
 |------|------|------|
-| GET | `/api/teams` | 取得所有球隊（支援 `?league=` `?country=` 篩選） |
+| GET | `/api/teams` | 取得本季球隊（支援 `?league=` `?country=` 篩選；已離開聯賽的球隊不列出） |
 | GET | `/api/teams/leagues` | 依國家分組的聯賽清單 |
-| GET | `/api/teams/:id` | 單一球隊詳細資訊 |
+| GET | `/api/teams/:id` | 單一球隊詳細資訊與球員名單（`{ team, players }`）；已離開聯賽的球隊仍可讀取，舊行程才連得到 |
+
+**每季更新球隊與名單**
+- 球隊在 `backend/src/db/data/teams.ts`，名單在 `backend/src/db/data/rosters.ts`。改完後把 `TEAM_DATA_VERSION` 換成新值。
+- 部署後，每個 instance 第一次處理請求時會比對 `app_meta` 裡的版本，不同就在一個 transaction 內套用：改名（`formerNames`）直接更新原本那一列，已規劃的行程不受影響；新球隊新增；`RETIRED_TEAMS` 設為 `is_active = false`（不刪除，否則會連帶刪掉使用者的行程）；名單整份替換。正式環境不需要手動執行 seed。
+- 名單來源：SuperLega 為 legavolley.it 球隊頁、SV.League 為 svleague.jp 球員頁、TAURON Liga 為 tauronliga.pl 球隊頁。Efeler Ligi 官方統計網站無法自動讀取，目前沒有名單，球隊頁顯示「Roster not available yet」並連到官網。
+- 名單會在賽季中變動，球隊頁會顯示擷取日期與來源連結。
+- 波蘭聯賽自 2026-27 起改名 TAURON Liga，資料庫中的 `league` 仍是 `PlusLiga`，前端顯示名稱由 `LEAGUE_DISPLAY` 對應。
 
 > 球隊 API 的成功回應會讓 Vercel CDN 快取 5 分鐘（`s-maxage=300`，之後最多再用舊資料 50 分鐘並在背景更新），404 和錯誤不會被快取。所以管理員新增或刪除球隊後，前台的球隊列表最多晚 5 分鐘更新；管理後台會帶 `_` 參數略過快取，馬上看到變更。
 
@@ -400,7 +411,7 @@ users ──1:N──→ admin_places（created_by）
 
 ```bash
 npm run migrate  # 執行 schema.ts，建立所有資料表（CREATE TABLE IF NOT EXISTS）
-npm run seed     # 執行 seed.ts，寫入 50 支球隊 + 預設 admin 帳號
+npm run seed     # 執行 seed.ts，寫入 52 支球隊、球員名單 + 預設 admin 帳號
 ```
 
 ### 開發資料庫（和正式環境分開）

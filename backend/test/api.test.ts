@@ -676,6 +676,39 @@ describe('team responses and CDN caching', () => {
   });
 });
 
+describe('teams and rosters', () => {
+  it('lists only teams still in their league', async () => {
+    await request(app).get('/api/teams');
+    await request(app).get('/api/teams?league=SuperLega');
+    await request(app).get('/api/teams?country=Italy');
+    await request(app).get('/api/teams?league=SuperLega&country=Italy');
+    await request(app).get('/api/teams/leagues');
+    for (let i = 0; i < 5; i++) expect(sqlText(i)).toMatch(/WHERE is_active/);
+  });
+
+  it("returns a team's roster in roster order", async () => {
+    const players = [
+      { id: 5, number: 6, name: 'Simone Giannelli', local_name: null, position: 'S', nationality: 'ITA' },
+      { id: 6, number: 16, name: 'Kamil Semeniuk', local_name: null, position: 'OH', nationality: 'POL' },
+    ];
+    sqlMock.mockResolvedValueOnce([{ id: 1, name: 'Sir Susa Scai Perugia', is_active: true }]);
+    sqlMock.mockResolvedValueOnce(players);
+    const res = await request(app).get('/api/teams/1');
+    expect(res.status).toBe(200);
+    expect(res.body.players).toEqual(players);
+    expect(sqlText(1)).toMatch(/FROM players WHERE team_id = \?\s+ORDER BY sort_order, id/);
+    expect(sqlValues(1)).toEqual([1]);
+  });
+
+  it('still serves a team that left its league, so old trips can link to it', async () => {
+    sqlMock.mockResolvedValueOnce([{ id: 9, name: 'Yuasa Battery Grottazzolina', is_active: false }]);
+    const res = await request(app).get('/api/teams/9');
+    expect(res.status).toBe(200);
+    expect(res.body.team.is_active).toBe(false);
+    expect(res.body.players).toEqual([]);
+  });
+});
+
 describe('admin: new team validation', () => {
   const ADMIN = { ...ACTIVE_USER, is_admin: true };
   const valid = {

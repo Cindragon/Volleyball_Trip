@@ -6,10 +6,11 @@ import Button from '@mui/material/Button';
 import Grid from '@mui/material/Grid';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import SportsVolleyballIcon from '@mui/icons-material/SportsVolleyball';
+import { leagueLabel } from '../types';
 
 const LEAGUES = [
   { flag: '🇮🇹', country: 'Italy',  league: 'SuperLega',   teams: 12, accent: '#33C97A' },
-  { flag: '🇯🇵', country: 'Japan',  league: 'SV.League',   teams: 10, accent: '#FF6B8A' },
+  { flag: '🇯🇵', country: 'Japan',  league: 'SV.League',   teams: 12, accent: '#FF6B8A' },
   { flag: '🇵🇱', country: 'Poland', league: 'PlusLiga',    teams: 14, accent: '#FF8FA3' },
   { flag: '🇹🇷', country: 'Turkey', league: 'Efeler Ligi', teams: 14, accent: '#FF8F62' },
 ];
@@ -145,7 +146,7 @@ export default function HomePage() {
               >
                 <Typography sx={{ fontSize: '2.8rem', lineHeight: 1, mb: 1.5 }}>{l.flag}</Typography>
                 <Typography variant="h6" sx={{ fontFamily: 'var(--font-display)', fontSize: '1rem', mb: 0.25 }}>
-                  {l.league}
+                  {leagueLabel(l.league)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem', mb: 1.5 }}>
                   {l.country}

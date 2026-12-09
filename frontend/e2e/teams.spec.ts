@@ -29,6 +29,21 @@ test('browses to a team and links to Google Flights from the chosen airport', as
   expect(flightsQuery(await reloaded.getAttribute('href'))).toBe('Flights from KHH to PEG');
 });
 
+test("shows a team's roster by position, and says when none is known", async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/teams/1');
+
+  const roster = page.getByRole('region', { name: 'Roster' });
+  await expect(roster.getByRole('list', { name: 'Setters' })).toContainText('Simone Giannelli');
+  await expect(roster.getByRole('list', { name: 'Outside hitters' })).toContainText('Kamil Semeniuk');
+  await expect(roster.getByRole('list', { name: 'Liberos' })).toContainText('Luca Loreti');
+  await expect(roster).toContainText('3 players · as of Dec 9, 2026');
+  await expect(roster.getByRole('link', { name: 'Source' })).toHaveAttribute('href', 'https://www.legavolley.it/team/6865');
+
+  await page.goto('/teams/2');
+  await expect(page.getByText('Roster not available yet.')).toBeVisible();
+});
+
 test('signs in from a team page and comes back to it', async ({ page }) => {
   await mockApi(page);
   await page.goto('/teams/2');

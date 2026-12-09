@@ -1,4 +1,5 @@
 import sql from './database';
+import { syncTeamData } from './syncTeams';
 
 /**
  * Additive schema changes that newer code depends on.
@@ -53,4 +54,33 @@ async function runUpgrades(): Promise<void> {
       END IF;
     END $$
   `;
+
+  // Season data: inactive teams, rosters, and the data version they were synced at.
+  await sql`ALTER TABLE teams ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT true`;
+  await sql`ALTER TABLE teams ADD COLUMN IF NOT EXISTS roster_source_url TEXT`;
+  await sql`ALTER TABLE teams ADD COLUMN IF NOT EXISTS roster_updated_on DATE`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS players (
+      id          SERIAL PRIMARY KEY,
+      team_id     INTEGER  NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      number      SMALLINT,
+      name        TEXT     NOT NULL,
+      local_name  TEXT,
+      position    TEXT CHECK (position IN ('S','OH','OP','MB','L')),
+      nationality TEXT,
+      sort_order  SMALLINT NOT NULL DEFAULT 0,
+      UNIQUE(team_id, name)
+    )
+  `;
+  await sql`CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`;
+
+  // Teams and rosters of the current season (data/teams.ts, data/rosters.ts):
+  // applied once per data version, so production picks them up after a deploy.
+  // A failure here only leaves last season's data in place: it must not take
+  // sign-in and the rest of the API down with it. The next instance retries.
+  try {
+    await syncTeamData();
+  } catch (err) {
+    console.error('Team data sync failed; serving the existing team data.', err);
+  }
 }

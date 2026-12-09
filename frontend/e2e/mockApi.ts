@@ -1,5 +1,5 @@
 import type { Page, Route } from '@playwright/test';
-import type { Itinerary, ItineraryStop, Team, User } from '../src/types';
+import type { Itinerary, ItineraryStop, Player, Team, User } from '../src/types';
 
 /**
  * An in-memory stand-in for the backend, answering the /api calls the pages
@@ -14,12 +14,21 @@ export const TEAMS: Team[] = [
   {
     id: 1, name: 'Sir Susa Vim Perugia', short_name: 'Perugia', league: 'SuperLega', country: 'Italy',
     city: 'Perugia', arena_name: 'PalaBarton', lat: 43.0838, lng: 12.3497, primary_color: '#d32f2f',
+    roster_source_url: 'https://www.legavolley.it/team/6865', roster_updated_on: '2026-12-09',
   },
   {
     id: 2, name: 'Cuneo Volley', short_name: 'Cuneo', league: 'SuperLega', country: 'Italy',
     city: 'Cuneo', arena_name: 'Pala UBI Banca', lat: 44.3845, lng: 7.5427, primary_color: '#1976d2',
   },
 ];
+
+export const PLAYERS: Record<number, Player[]> = {
+  1: [
+    { id: 1, number: 6, name: 'Simone Giannelli', local_name: null, position: 'S', nationality: 'ITA' },
+    { id: 2, number: 16, name: 'Kamil Semeniuk', local_name: null, position: 'OH', nationality: 'POL' },
+    { id: 3, number: 10, name: 'Luca Loreti', local_name: null, position: 'L', nationality: 'ITA' },
+  ],
+};
 
 type Options = { signedIn?: boolean; itineraries?: Itinerary[] };
 
@@ -98,7 +107,9 @@ export async function mockApi(page: Page, opts: Options = {}): Promise<MockApi> 
     if (method === 'GET' && path === '/teams/leagues') return json(route, 200, { leagues: { Italy: ['SuperLega'] } });
     if (method === 'GET' && (m = path.match(/^\/teams\/(\d+)$/))) {
       const team = TEAMS.find(t => t.id === Number(m![1]));
-      return team ? json(route, 200, { team }) : json(route, 404, { error: 'Team not found' });
+      return team
+        ? json(route, 200, { team, players: PLAYERS[team.id] ?? [] })
+        : json(route, 404, { error: 'Team not found' });
     }
     if (method === 'GET' && path === '/places/nearby') return json(route, 200, { results: [], status: 'OK' });
 

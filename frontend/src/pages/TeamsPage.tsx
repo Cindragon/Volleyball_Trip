@@ -13,13 +13,13 @@ import LocationOnIcon from '@mui/icons-material/LocationOn';
 import StadiumIcon from '@mui/icons-material/Stadium';
 import { teamsApi } from '../services/api';
 import type { Team } from '../types';
-import { COUNTRY_FLAGS } from '../types';
+import { COUNTRY_FLAGS, leagueLabel } from '../types';
 
 const LEAGUES = [
   { key: 'all',          label: 'All Leagues', flag: '🌍' },
   { key: 'SuperLega',    label: 'SuperLega',   flag: '🇮🇹', country: 'Italy'  },
   { key: 'SV.League',    label: 'SV.League',   flag: '🇯🇵', country: 'Japan'  },
-  { key: 'PlusLiga',     label: 'PlusLiga',    flag: '🇵🇱', country: 'Poland' },
+  { key: 'PlusLiga',     label: 'TAURON Liga', flag: '🇵🇱', country: 'Poland' },
   { key: 'Efeler Ligi',  label: 'Efeler Ligi', flag: '🇹🇷', country: 'Turkey' },
 ];
 
@@ -42,7 +42,7 @@ function TeamCard({ team }: { team: Team }) {
               className={COUNTRY_BADGE[team.country]}
               style={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', padding: '3px 8px', borderRadius: 2 }}
             >
-              {COUNTRY_FLAGS[team.country]} {team.league}
+              {COUNTRY_FLAGS[team.country]} {leagueLabel(team.league)}
             </span>
           </Box>
 
@@ -110,7 +110,7 @@ export default function TeamsPage() {
         }} />
 
         <Typography className="section-label" sx={{ mb: 2 }}>
-          4 Leagues · 50 Teams
+          4 Leagues · 52 Teams
         </Typography>
         <Typography
           variant="h2"

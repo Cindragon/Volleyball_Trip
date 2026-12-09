@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { googleFlightsUrl, teamFlightsUrl, addDays } from './googleFlights';
 import { CITY_AIRPORTS, airportsForCity } from './airports';
+// The backend's season data, as text: it is not part of the frontend build.
+import seasonTeams from '../../../backend/src/db/data/teams.ts?raw';
 
 const query = (url: string) => new URL(url).searchParams;
 
@@ -85,6 +87,12 @@ describe('CITY_AIRPORTS', () => {
     for (const [city, codes] of Object.entries(CITY_AIRPORTS)) {
       for (const code of codes.split(',')) expect(code, city).toMatch(/^[A-Z]{3}$/);
     }
+  });
+
+  it('has an airport for every team city in the season data', () => {
+    const cities = [...seasonTeams.matchAll(/city: '([^']+)'/g)].map(m => m[1]);
+    expect(cities.length).toBe(52);
+    for (const city of cities) expect(airportsForCity(city), city).not.toEqual([]);
   });
 
   it('splits multi-airport cities, main airport first', () => {

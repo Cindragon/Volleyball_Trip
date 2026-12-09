@@ -33,6 +33,24 @@ export interface Team {
   logo_url?: string;
   primary_color: string;
   website_url?: string;
+  /** false once the team has left its league; its page still loads for old trips. */
+  is_active?: boolean;
+  /** Where the roster came from, and the date it was captured (YYYY-MM-DD). */
+  roster_source_url?: string | null;
+  roster_updated_on?: string | null;
+}
+
+export type PlayerPosition = 'S' | 'OH' | 'OP' | 'MB' | 'L';
+
+export interface Player {
+  id: number;
+  number: number | null;
+  name: string;
+  /** Name in the league's own script (Japanese), when known. */
+  local_name: string | null;
+  position: PlayerPosition | null;
+  /** The league's 3-letter sporting nationality code, when known. */
+  nationality: string | null;
 }
 
 export interface ItineraryStop {
@@ -110,7 +128,8 @@ export const COUNTRY_FLAGS: Record<string, string> = {
 export const LEAGUE_DISPLAY: Record<string, { label: string; country: string }> = {
   SuperLega:    { label: 'SuperLega',   country: 'Italy'  },
   'SV.League':  { label: 'SV.League',   country: 'Japan'  },
-  PlusLiga:     { label: 'PlusLiga',    country: 'Poland' },
+  // Renamed TAURON Liga in 2026-27; the stored league key stays 'PlusLiga'.
+  PlusLiga:     { label: 'TAURON Liga', country: 'Poland' },
   'Efeler Ligi':{ label: 'Efeler Ligi', country: 'Turkey' },
 };
 
@@ -122,3 +141,8 @@ export const CATEGORY_ICONS: Record<string, string> = {
   shopping:    '🛍️',
   other:       '📍',
 };
+
+/** Display name of a league key (e.g. 'PlusLiga' → 'TAURON Liga'). */
+export function leagueLabel(league: string): string {
+  return LEAGUE_DISPLAY[league]?.label ?? league;
+}

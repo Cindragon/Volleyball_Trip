@@ -17,7 +17,7 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import SearchIcon from '@mui/icons-material/Search';
 import { itinerariesApi } from '../services/api';
 import type { Itinerary, ItineraryStop } from '../types';
-import { COUNTRY_FLAGS } from '../types';
+import { COUNTRY_FLAGS, leagueLabel } from '../types';
 import EditItineraryDialog from '../components/Itinerary/EditItineraryDialog';
 import AddStopDialog from '../components/Itinerary/AddStopDialog';
 import StopCard from '../components/Itinerary/StopCard';
@@ -113,7 +113,7 @@ export default function ItineraryDetailPage() {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
             <Box>
               <Box sx={{ display: 'flex', gap: 1, mb: 1, flexWrap: 'wrap' }}>
-                <Chip label={`${flag} ${itinerary.team_league}`} size="small"
+                <Chip label={`${flag} ${leagueLabel(itinerary.team_league)}`} size="small"
                   sx={{ fontSize: '0.65rem', fontWeight: 700, background: `${itinerary.primary_color}20`,
                     color: itinerary.primary_color, border: `1px solid ${itinerary.primary_color}40` }} />
                 <Chip label={itinerary.team_name} size="small" variant="outlined" sx={{ fontSize: '0.7rem' }} />
