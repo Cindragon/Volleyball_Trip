@@ -13,8 +13,8 @@
  *   SuperLega:   legavolley.it team pages (number, role, nationality)
  *   SV.League:   svleague.jp team player pages (no nationality on the list)
  *   TAURON Liga: tauronliga.pl club pages, "Skład drużyny" (no nationality)
- *   Efeler Ligi: none yet; the league's stats site cannot be read automatically,
- *                so those teams show "roster not available" with a link instead.
+ *   Efeler Ligi: efeler.volleystation.com team pages, the league's official stats
+ *                site (no nationality; names are written without Turkish letters)
  */
 
 export const ROSTERS_AS_OF = '2026-12-09';
@@ -411,6 +411,137 @@ export const ROSTERS: Record<string, RosterSource> = {
       '10|Mateusz Rećko|OP', '11|Bartosz Fijałek|L', '12|Bartosz Zych|OH', '13|Rafał Szymura|OH',
       '17|Jan Zimmermann|S', '20|Thomas Pujol|OH', '23|Aleksander Maciejewski|MB', '34|Szymon Jakubiszak|MB',
       '66|Kamil Kosiba|OH', '77|Marcin Krawiecki|S',
+    ],
+  },
+  // ─── Efeler Ligi ────────────────────────────────────────────────────────
+  'Alanya Belediyespor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110041-1528/',
+    players: [
+      '4|Ahmetcan Buyukgoz|OH', '7|Onur Gunaydi|OH', '8|Ulas Onur Topbasli|S', '9|Enes Atli|OH',
+      '10|Yigit Yildiz|MB', '12|Hamza Ismail Yilmazcelik|L', '14|Abdulsamet Sineren|MB',
+      '15|Vitaliy Shchytkov|S', '18|Zeka Cagatay Kir|L', '22|Emir Kaan Ozturk|MB',
+      '23|Mustafa Selcuk Uyar|OP', '24|Miguel Gutierrez Suarez|OP', '28|Nazar Hetman|OH', '60|Yusuf Bakir|MB',
+    ],
+  },
+  'Altekma S.K.': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110043-4337/',
+    players: [
+      '1|Baha Akcagoz|OH', '2|Arda Kara|L', '4|Jordan Matthew Ewert|OH', '5|Tuna Uzunkol|MB',
+      '6|Orhan Yagiz Yavuz|S', '7|Muzaffer Yonet|S', '8|Mehmet Bogachan Zambak|S', '9|Ozgur Karababa|MB',
+      '10|Huseyin Sahin|L', '13|Paolo Zonca|OH', '15|Jackson George Young|OH', '16|Berk Dilmenler|OP',
+      '17|Maksim Buculjevic|S', '19|Oguzhan Tarakci|OP', '21|Abdulvahap Han|MB', '27|Niyazi Ulas Dokumaci|MB',
+    ],
+  },
+  'Fenerbahçe Medicana': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110016-6874/',
+    players: [
+      '1|Kaan Gurbuz|OP', '5|Mert Matic|MB', '7|Mirza Lagumdzija|OH', '8|Burutay Subasi|OH',
+      '9|Chinenyeze Barthelemy|MB', '10|Bedirhan Bulbul|MB', '11|Beytullah Hatipoglu|L',
+      '12|Adis Lagumdzija|OP', '13|Yigit Gulmezoglu|OH', '14|Fernando Gil Kreling Cachopa|S',
+      '15|Mert Cuci|MB', '17|Muhammed Kaya|S', '18|Recep Cinar Yagli|L', '19|Emir Aslan Guner|OP',
+      '21|Caner Dengin|L', '22|Matthew Anderson|OH',
+    ],
+  },
+  'Galatasaray Madeş Mobilya': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110026-7521/',
+    players: [
+      '1|Yigit Savas Kaplan|MB', '4|Abdulsamet Yalcin|L', '5|Cafer Kirkit|OH', '6|Gokcen Yuksel|OH',
+      '7|Micah Kupono Maa|S', '9|Jean Patry|OP', '11|Fatih Yorumez|L', '12|Ozgur Benzer|S',
+      '13|Stephen Maar|OH', '14|Faik Samet Gunes|MB', '17|Dogukan Ulu|MB', '21|Roamy Alonso|MB',
+      '22|Gulhan Emir Pinar|MB', '26|Emirhan Ozcelik|OH', '77|Can Koc|OP', '99|Efe Ramazan Mandiraci|OH',
+    ],
+  },
+  'Gaziantep Gençlik Spor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110074-8880/',
+    players: [
+      '1|Aykut Gedik|OH', '2|Deniz Ivgen|L', '5|Sam Jeanlys|OP', '7|Ugur Kilinc|MB',
+      '8|Halil Ibrahim Yucel|OH', '10|Bahadir Kuyucu|L', '11|Alireza Abdolhamidi|OH',
+      '15|Yunus Emre Zabun|OH', '16|Yusuf Emre Guler|MB', '18|Dogukan Yaltirakli|S', '20|Zihua Wen|OP',
+      '23|Ugur Okay|MB', '27|Halil Ibrahim Akman|MB', '33|Fedor Ivanov|S',
+    ],
+  },
+  'Gebze Belediyespor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110079-10514/',
+    players: [
+      '4|Metin Durmus|L', '7|Yigit Yildiz|MB', '8|Furkan Aydin|MB', '10|Hasan Sikar|MB',
+      '11|Gokhan Gokgoz|OH', '12|Aykut Acar|MB', '13|Semih Celik|L', '14|Eemi Tervaportti|S',
+      '17|Marek Sotola|OP', '18|Dmitrii Bahov|OH', '29|Kaan Atmaca|S', '33|Kadir Gurkan Uz|OH',
+      '70|Luka Marttilla|OH', '77|Adi Osmanovic|OP',
+    ],
+  },
+  'Halkbank S.K.': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110035-12215/',
+    players: [
+      '1|Matey Kaziyski|OH', '2|Omercan Burak Karahan|S', '3|Sam Deroo|OH', '4|Ahmet Samet Baltaci|MB',
+      '6|Ertugrul Gazi Metin|MB', '8|Volkan Done|L', '10|Halit Kurtulus|MB', '11|Umut Ozdemir|L',
+      '12|Berat Batin Mergen|MB', '15|Denislav Slavchev Bardarov|OH', '17|Murat Yenipazar|S',
+      '18|Darlan Ferreira|OP', '19|Alejandro Rodriguez Fuentes|OP', '21|Jeffrey Paul Jendryk II|MB',
+      '23|Yigit Hamza Aslan|OH',
+    ],
+  },
+  'İstanbul Büyükşehir Belediyespor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110052-9362/',
+    players: [
+      '1|Selman Ates|OH', '2|Gustavo Cardoso|S', '3|Batu Ercan Akbaba|L', '4|Kerem Suel|OH',
+      '5|Tugrul Mansur Duzce|L', '6|Halil Ibrahim Kurt|MB', '7|Renee Teppan|OP', '8|Georgi Seganov|S',
+      '9|Selim Yildiz|MB', '10|Batuhan Avci|OH', '13|Eyup Ensar Demirbiler|MB', '14|Furkan Dur|MB',
+      '17|Ali Fazli|OP', '28|Kristiyan Aleksov|OH', '93|Uros Kovacevic|OH', '96|Hamdi Erkan|OH',
+    ],
+  },
+  'İstanbul Gençlik Spor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110046-13898/',
+    players: [
+      '5|Baturalp Burak Gungor|OH', '6|Cagatay Durmus|L', '9|Taha Berat Massa|OH', '10|Caner Cicekoglu|S',
+      '11|Dick Kooy|OH', '12|Bertug Ondes|MB', '14|Krisztian Padar|OP', '16|Burak Mert|L',
+      '17|Dogan Karakoc|OP', '19|Yasin Aydin|OH', '20|Mustafa Cengiz|MB', '22|Cemal Ozgur|MB',
+      '35|Arslan Eksi|S', '53|Hakan Kocal|MB', '85|Hristov Ognyan|OH',
+    ],
+  },
+  'Onikişubat Belediyespor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2198808-93925/',
+    players: [
+      '1|Necmi Tokatlioglu|OP', '2|Oguzhan Emir Oguz|OP', '3|Ali Ihsan Heper|L', '4|Atakan Topal|MB',
+      '5|Burak Cevik|L', '8|Oguzhan Dogruluk|OH', '9|Haci Sahin|MB', '10|Arda Bostan|S', '11|Ozan Cam|L',
+      '12|Djalma Moreira|OH', '13|Gabriel Jose Da Silva Candido|OP', '14|Hakan Polat|MB',
+      '15|Yusuf Ali Angun|MB', '18|Hugo Hamacher|OH', '33|Julia Alberto Gomez Galvez|S',
+      '99|Mehmet Hacioglu|OH',
+    ],
+  },
+  'Spor Toto S.K.': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110037-11451/',
+    players: [
+      '1|Ulas Kiyak|S', '3|Melih Siratca|OH', '5|Hasan Yesilbudak|L', '6|Kaan Bulbul|MB', '7|Orcun Ergun|S',
+      '8|Izzet Unver|OH', '9|Hakki Capkinoglu|MB', '10|Mustafa Koc|MB', '11|Lukas Vasina|OH',
+      '14|Tarik Erginay|S', '15|Oreol Camejo|OH', '19|Mehmet Ege Biber|OH', '20|Yunus Emre Tayaz|MB',
+      '34|Muhammet Aray|L', '74|Jesus Herrera Jaime|OP', '77|Balean Rares|OH', '99|Berk Senturk|OH',
+    ],
+  },
+  'Sultanbeyli Belediyespor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2309960-94541/',
+    players: [
+      '1|Turgay Dogan|OH', '2|Yunus Emre Ersahin|L', '3|Sercan Yuksel Bidak|MB', '5|Caner Ergul|L',
+      '6|Emre Berat Firat|OH', '7|Cagatay Durmaz|MB', '9|Branimir Grozdanov|OH', '10|Abdullah Cam|OH',
+      '11|Petar Dirlic|OP', '12|Emin Gok|MB', '13|Yilmaz Uner|OH', '14|Bunyemin Aslan|MB',
+      '17|Mustafa Cervatoglu|S', '27|Raphael Vivien Corre|S', '72|Burhan Zorluer|OP',
+    ],
+  },
+  'Sungurlu Belediyespor': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2159373-9549/',
+    players: [
+      '1|Gokhan Catal|S', '4|Umit Demir|L', '5|Osmany Santiago Uriarte Mestre|OH', '6|Eren Kanli|OH',
+      '8|Ogulcan Yatgin|S', '9|Oskar Alve Espeland|OH', '10|Kaloyan Balabanov|OH', '12|Fatih Eren Ugur|MB',
+      '13|Oguzhan Karasu|MB', '17|Mehmet Rifat Kantarcioglu|OP', '19|Ahmet Kaan Karacil|MB',
+      '20|Eneshan Can|MB', '23|Serkan Kocak|L', '50|Kyle Wayne Ensing|OP', '61|Kemal Kayhan|MB',
+    ],
+  },
+  'Ziraat Bankkart': {
+    source_url: 'https://efeler.volleystation.com/tr/teams/2110036-14686/',
+    players: [
+      '1|Ahmet Karatas|L', '3|Hilmi Sahin|S', '4|Yacine Louati|OH', '6|Benjamin Toniutti|S',
+      '7|Vahit Emre Savas|MB', '9|Erhan Hamarat|OP', '10|Ahmet Tumer|MB', '11|Yuki Ishikawa|OH',
+      '12|Burakhan Tosun|MB', '13|Iurii Gladyr|MB', '14|Nimir Abdelaziz|OP', '15|Eray Kursav|OH',
+      '17|Trevor Clevenot|OH', '19|Berkay Bayraktar|L', '20|Efe Bayram|OH', '23|Doruk Menemen|OH',
+      '24|Unal Ergun|S',
     ],
   },
 };
