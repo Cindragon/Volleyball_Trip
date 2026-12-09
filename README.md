@@ -134,6 +134,7 @@ volleyball-trip/
     │   ├── theme.ts            # MUI 明亮主題（花青藍 #2376b7）
     │   ├── test/               # 測試設定（setup.ts）與共用測試資料（fixtures.ts）
     │   └── App.tsx             # 路由配置（頁面 lazy 載入）+ RequireAuth / RequireAdmin
+    ├── e2e/                    # Playwright 瀏覽器測試與假 API（mockApi.ts）
     ├── vercel.json             # SPA fallback、/api 轉發到後端、安全性 header（CSP 等）
     └── package.json
 ```
@@ -432,7 +433,12 @@ cd ../frontend
 npm run lint
 npm test           # vitest + Testing Library（jsdom）：API client、登入狀態、受保護路由、行程頁（分天、刪除停靠點、新增 / 編輯流程）
 npm run build
+
+npx playwright install chromium   # 第一次執行 e2e 前安裝瀏覽器
+npm run test:e2e   # Playwright 瀏覽器測試：自動啟動 Vite（--mode e2e），/api 由 e2e/mockApi.ts 假資料回應、Google Maps 被擋掉
 ```
+
+e2e 測試（`frontend/e2e/`）在真的瀏覽器裡走過主要流程：瀏覽球隊 → 機票連結與出發機場、登入並回到原頁、未登入被導到登入頁、建立 5 天行程、停靠點排序與移到別天。後端不會啟動，所以不需要資料庫或任何金鑰；要測後端本身請看 `backend/` 的 API 測試。
 
 每次 push 到 `main` 或開 PR 時，GitHub Actions（`.github/workflows/ci.yml`）會自動執行上述檢查，Node 版本同樣讀取 `.nvmrc`。
 
@@ -503,7 +509,7 @@ npm run build
 - **TypeScript**：前後端全型別覆蓋
 - **錯誤處理**：async handler 自動包裝 + 全域 error handler，Postgres 錯誤對應 4xx
 - **API 安全**：輸入驗證、速率限制（express-rate-limit）、啟動時檢查 `JWT_SECRET`
-- **自動化測試**：後端 vitest + supertest（mock 資料庫）、前端 vitest + Testing Library，GitHub Actions CI
+- **自動化測試**：後端 vitest + supertest（mock 資料庫）、前端 vitest + Testing Library、Playwright e2e（mock API），GitHub Actions CI
 - **Session 安全**：httpOnly cookie + SameSite + CSRF header 檢查，前端與 API 同網域（Vite proxy / Vercel rewrite）
 - **效能**：路由層級 code splitting（`React.lazy`），主程式 bundle 從約 700 kB 降到約 270 kB；外鍵欄位建立索引（「我的行程」、行程停靠點、刪除時的 cascade）
 - **狀態管理**：React Context（全域 Auth）

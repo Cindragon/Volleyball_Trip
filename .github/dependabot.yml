@@ -47,7 +47,7 @@ updates:
       frontend-mui:
         patterns: ["@mui/*", "@emotion/*"]
       frontend-build-and-test:
-        patterns: ["vite", "@vitejs/*", "vitest", "@vitest/*", "jsdom", "@testing-library/*", "tailwindcss", "@tailwindcss/*"]
+        patterns: ["vite", "@vitejs/*", "vitest", "@vitest/*", "jsdom", "@testing-library/*", "@playwright/test", "tailwindcss", "@tailwindcss/*"]
       frontend-minor-and-patch:
         update-types: [minor, patch]
     ignore:
