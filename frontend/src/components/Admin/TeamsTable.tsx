@@ -9,6 +9,7 @@ import Paper from '@mui/material/Paper';
 import Chip from '@mui/material/Chip';
 import DeleteIcon from '@mui/icons-material/Delete';
 import type { Team } from '../../types';
+import { leagueLabel } from '../../types';
 
 export default function TeamsTable({ teams, onDelete }: { teams: Team[]; onDelete: (id: number, name: string) => void }) {
   return (
@@ -31,7 +32,7 @@ export default function TeamsTable({ teams, onDelete }: { teams: Team[]; onDelet
                 <Typography variant="caption" color="text.secondary">{t.short_name}</Typography>
               </TableCell>
               <TableCell>
-                <Chip label={t.league} size="small" sx={{ fontSize: '0.68rem' }} />
+                <Chip label={leagueLabel(t.league)} size="small" sx={{ fontSize: '0.68rem' }} />
               </TableCell>
               <TableCell>{t.city}</TableCell>
               <TableCell>

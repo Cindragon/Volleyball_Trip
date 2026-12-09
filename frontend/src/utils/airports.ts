@@ -19,21 +19,26 @@ export const CITY_AIRPORTS: Record<string, string> = {
   Verona: 'VRN',
   Padova: 'VCE,TSF',
   Monza: 'MXP,LIN,BGY',
-  Grottazzolina: 'AOI',
+  Grottazzolina: 'AOI',           // left the league in 2026-27; kept for older trips
+  Pordenone: 'VCE,TSF',           // Tinet Prata di Pordenone
   Piacenza: 'LIN,MXP,BGY',        // Linate is closest
 
   // Japan — SV.League
   Kitahiroshima: 'CTS',           // New Chitose
+  Sapporo: 'CTS',
   Tokyo: 'NRT,HND',
   Nagano: 'TOY,HND',              // Toyama has Taipei flights; Matsumoto is domestic only
+  Matsumoto: 'TOY,HND',           // Matsumoto airport (MMJ) is domestic only
   Mishima: 'FSZ,HND',             // Mt. Fuji Shizuoka
   Kariya: 'NGO',                  // Chubu Centrair
   Nagoya: 'NGO',
   Osaka: 'KIX,ITM',
   Sakai: 'KIX,ITM',
   Hiroshima: 'HIJ',
+  Ichikikushikino: 'KOJ',         // Kagoshima
 
-  // Poland — PlusLiga
+  // Poland — TAURON Liga (PlusLiga)
+  Katowice: 'KTW,KRK',
   'Jastrzębie-Zdrój': 'KTW,KRK',
   'Kędzierzyn-Koźle': 'KTW',
   Warsaw: 'WAW,WMI',
@@ -47,13 +52,16 @@ export const CITY_AIRPORTS: Record<string, string> = {
   'Gorzów Wielkopolski': 'SZZ,BER,POZ',
   'Chełm': 'LUZ',
   'Częstochowa': 'KTW',
-  Lviv: 'RZE',                    // Lviv (LWO) has had no civil flights since 2022
+  Lviv: 'RZE',                    // Barkom's old home; kept for older trips
 
   // Turkey — Efeler Ligi
   Ankara: 'ESB',
   'İstanbul': 'IST,SAW',
   Bursa: 'YEI,SAW',
   Hatay: 'HTY',
+  'İzmir': 'ADB',
+  'Kahramanmaraş': 'GZT,KCM',     // Kahramanmaraş (KCM) is domestic only
+  Sungurlu: 'ESB',                // Ankara, ~170 km
   Gebze: 'SAW',
   Gaziantep: 'GZT',
   Alanya: 'GZP,AYT',              // Gazipaşa-Alanya

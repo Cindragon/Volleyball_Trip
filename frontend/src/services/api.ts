@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Team, Itinerary, ItineraryStop, NearbyPlace, User, AdminPlace } from '../types';
+import type { Team, Player, Itinerary, ItineraryStop, NearbyPlace, User, AdminPlace } from '../types';
 
 /**
  * API calls always go to this site's own /api path:
@@ -80,8 +80,9 @@ export const teamsApi = {
   leagues: () =>
     api.get<{ leagues: Record<string, string[]> }>('/teams/leagues'),
 
+  /** The team and its roster (empty when none is known). */
   get: (id: number) =>
-    api.get<{ team: Team }>(`/teams/${id}`),
+    api.get<{ team: Team; players?: Player[] }>(`/teams/${id}`),
 };
 
 // ── Itineraries ───────────────────────────────────────────────────────────────

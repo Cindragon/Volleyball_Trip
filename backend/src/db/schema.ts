@@ -32,11 +32,29 @@ export async function initSchema(): Promise<void> {
       logo_url      TEXT,
       primary_color TEXT DEFAULT '#1976d2',
       website_url   TEXT,
+      -- false for teams no longer in their league (kept: trips reference them)
+      is_active     BOOLEAN NOT NULL DEFAULT true,
+      roster_source_url TEXT,
+      roster_updated_on DATE,
       UNIQUE(name, league)
     )
   `;
 
   await sql`CREATE INDEX IF NOT EXISTS idx_teams_name_league ON teams(name, league)`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS players (
+      id          SERIAL PRIMARY KEY,
+      team_id     INTEGER  NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      number      SMALLINT,
+      name        TEXT     NOT NULL,
+      local_name  TEXT,
+      position    TEXT CHECK (position IN ('S','OH','OP','MB','L')),
+      nationality TEXT,
+      sort_order  SMALLINT NOT NULL DEFAULT 0,
+      UNIQUE(team_id, name)
+    )
+  `;
 
   await sql`
     CREATE TABLE IF NOT EXISTS itineraries (

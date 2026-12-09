@@ -22,7 +22,7 @@ import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import PlaceIcon from '@mui/icons-material/Place';
 import { itinerariesApi } from '../services/api';
 import type { Itinerary } from '../types';
-import { COUNTRY_FLAGS } from '../types';
+import { COUNTRY_FLAGS, leagueLabel } from '../types';
 import { useAuth } from '../context/useAuth';
 import { getErrorMessage } from '../utils/errors';
 import { tripDaysOf, tripLengthLabel } from '../utils/tripLength';
@@ -64,7 +64,7 @@ function ItineraryCard({ itinerary, onDelete }: { itinerary: Itinerary; onDelete
           <CardContent sx={{ p: 2.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
               <Chip
-                label={`${flag} ${itinerary.team_league}`}
+                label={`${flag} ${leagueLabel(itinerary.team_league)}`}
                 size="small"
                 sx={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.08em', background: `${itinerary.primary_color}18`, color: itinerary.primary_color, border: `1px solid ${itinerary.primary_color}35` }}
               />

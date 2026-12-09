@@ -19,8 +19,10 @@ import StarIcon from '@mui/icons-material/Star';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { APIProvider, Map, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
 import { teamsApi, placesApi } from '../services/api';
-import type { Team, NearbyPlace, PlaceType } from '../types';
-import { COUNTRY_FLAGS } from '../types';
+import type { Team, Player, NearbyPlace, PlaceType } from '../types';
+import { COUNTRY_FLAGS, leagueLabel } from '../types';
+import TeamRoster from '../components/Teams/TeamRoster';
+import Alert from '@mui/material/Alert';
 import { useAuth } from '../context/useAuth';
 import CreateItineraryDialog from '../components/Teams/CreateItineraryDialog';
 import { MAPS_KEY, MAP_ID } from '../config/maps';
@@ -40,6 +42,7 @@ export default function TeamDetailPage() {
   const { user } = useAuth();
 
   const [team, setTeam] = useState<Team | null>(null);
+  const [players, setPlayers] = useState<Player[]>([]);
   // Results are tagged with the request key so loading is derived (no setState
   // in the effect body) and stale responses can't overwrite newer ones.
   const [placesResult, setPlacesResult] = useState<{ key: string; places: NearbyPlace[] } | null>(null);
@@ -51,7 +54,7 @@ export default function TeamDetailPage() {
   useEffect(() => {
     if (!id) return;
     teamsApi.get(Number(id))
-      .then(({ data }) => setTeam(data.team))
+      .then(({ data }) => { setTeam(data.team); setPlayers(data.players ?? []); })
       .catch(() => navigate('/teams'))
       .finally(() => setLoadingTeam(false));
   }, [id, navigate]);
@@ -108,7 +111,7 @@ export default function TeamDetailPage() {
             <Box>
               <Box sx={{ display: 'flex', gap: 1, mb: 1.5, flexWrap: 'wrap' }}>
                 <Chip
-                  label={`${countryFlag} ${team.league}`}
+                  label={`${countryFlag} ${leagueLabel(team.league)}`}
                   size="small"
                   sx={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', background: `${team.primary_color}20`, color: team.primary_color, border: `1px solid ${team.primary_color}40` }}
                 />
@@ -149,6 +152,11 @@ export default function TeamDetailPage() {
       </Box>
 
       <Container maxWidth="lg" sx={{ py: 4 }}>
+        {team.is_active === false && (
+          <Alert severity="info" sx={{ mb: 3 }}>
+            {team.name} is no longer in {leagueLabel(team.league)} this season. Trips you planned earlier still work.
+          </Alert>
+        )}
         <Grid container spacing={3}>
           {/* Left — map */}
           <Grid size={{ xs: 12, lg: 5 }}>
@@ -299,6 +307,10 @@ export default function TeamDetailPage() {
             )}
           </Grid>
         </Grid>
+
+        <Box sx={{ mt: 5 }}>
+          <TeamRoster team={team} players={players} />
+        </Box>
       </Container>
 
       {/* Create itinerary dialog */}
