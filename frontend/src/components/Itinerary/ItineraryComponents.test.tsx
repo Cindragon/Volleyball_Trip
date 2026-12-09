@@ -108,7 +108,7 @@ describe('EditItineraryDialog', () => {
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ title: 'Turin trip' }));
-    expect(callsTo('update')).toEqual([[7, { title: 'Turin trip', visit_date: '2026-12-05', duration_days: 2, notes: 'Bring the scarf' }]]);
+    expect(callsTo('update')).toEqual([[7, { title: 'Turin trip', visit_date: '2026-12-05', duration_days: 2, match_day: 1, notes: 'Bring the scarf' }]]);
   });
 
   it('changes the trip length', async () => {
@@ -121,6 +121,20 @@ describe('EditItineraryDialog', () => {
 
     await waitFor(() => expect(callsTo('update')).toHaveLength(1));
     expect(callsTo('update')[0][1]).toMatchObject({ duration_days: 7 });
+  });
+
+  it('moves the match day and keeps it inside a shorter trip', async () => {
+    api.respond.update = () => Promise.resolve({ data: { itinerary: makeItinerary() } });
+    render(<EditItineraryDialog itinerary={makeItinerary({ duration_days: 5, match_day: 4 })} open onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(screen.getByRole('combobox', { name: 'Match on' })).toHaveTextContent('Day 4');
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Trip length' }));
+    fireEvent.click(await screen.findByRole('option', { name: '3 days, 2 nights' }));
+    expect(screen.getByRole('combobox', { name: 'Match on' })).toHaveTextContent('Day 3');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(callsTo('update')).toHaveLength(1));
+    expect(callsTo('update')[0][1]).toMatchObject({ duration_days: 3, match_day: 3 });
   });
 
   it('stays open and shows the API error', async () => {
@@ -159,6 +173,30 @@ describe('AddStopDialog', () => {
     expect(callsTo('addStop')).toEqual([[7, expect.objectContaining({
       place_id: 'g-1', name: place.name, category: 'other', day: 2, photo_reference: 'photo-ref-123',
     })]]);
+  });
+
+  it('searches around another stop of the trip, within a chosen radius, by keyword', async () => {
+    api.respond.nearby = () => Promise.resolve({ data: { results: [], status: 'OK' } });
+    const hotel = makeStop({ id: 21, name: 'Hotel in Alba', day: 2, lat: 44.7, lng: 8.03, category: 'lodging' });
+    render(<AddStopDialog itinerary={makeItinerary({ stops: [hotel] })} open onClose={vi.fn()} onAdded={vi.fn()} />);
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Search near' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Day 2 · Hotel in Alba' }));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Within' }));
+    fireEvent.click(await screen.findByRole('option', { name: '10 km' }));
+    const keyword = screen.getByLabelText('Keyword');
+    fireEvent.change(keyword, { target: { value: ' truffle ' } });
+    fireEvent.blur(keyword);
+
+    await waitFor(() => expect(callsTo('nearby').at(-1)).toEqual([
+      { lat: 44.7, lng: 8.03, type: 'tourist_attraction', radius: 10000, keyword: 'truffle' },
+    ]));
+  });
+
+  it('starts on the requested place type', async () => {
+    api.respond.nearby = () => Promise.resolve({ data: { results: [], status: 'OK' } });
+    render(<AddStopDialog itinerary={makeItinerary()} initialPlaceType="lodging" open onClose={vi.fn()} onAdded={vi.fn()} />);
+    await waitFor(() => expect(callsTo('nearby').at(-1)?.[0]).toMatchObject({ type: 'lodging', city: 'Torino' }));
   });
 
   it('offers every day of the trip and starts on the day the user is viewing', async () => {

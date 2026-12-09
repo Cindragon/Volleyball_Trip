@@ -59,6 +59,8 @@ export interface Itinerary {
   visit_date: string;
   /** Trip length in days; the match is on day 1. */
   duration_days: number;
+  /** Which day of the trip the match (visit_date) is on. */
+  match_day: number;
   notes?: string;
   created_at: string;
   updated_at: string;

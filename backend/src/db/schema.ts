@@ -47,6 +47,8 @@ export async function initSchema(): Promise<void> {
       visit_date  TEXT    NOT NULL,
       duration_days SMALLINT NOT NULL DEFAULT 5
                     CONSTRAINT itineraries_duration_days_range CHECK (duration_days BETWEEN 1 AND 14),
+      match_day   SMALLINT NOT NULL DEFAULT 1,
+      CONSTRAINT itineraries_match_day_range CHECK (match_day BETWEEN 1 AND duration_days),
       notes       TEXT,
       created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP

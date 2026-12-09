@@ -15,7 +15,6 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AddIcon from '@mui/icons-material/Add';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import SearchIcon from '@mui/icons-material/Search';
-import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import { itinerariesApi } from '../services/api';
 import type { Itinerary, ItineraryStop } from '../types';
 import { COUNTRY_FLAGS } from '../types';
@@ -23,11 +22,11 @@ import EditItineraryDialog from '../components/Itinerary/EditItineraryDialog';
 import AddStopDialog from '../components/Itinerary/AddStopDialog';
 import StopCard from '../components/Itinerary/StopCard';
 import TripMap from '../components/Itinerary/TripMap';
-import { teamFlightsUrl } from '../utils/googleFlights';
-import { airportsForCity } from '../utils/airports';
-import { addDays } from '../utils/googleFlights';
-import { tripDayNumbers, tripDaysOf, tripLengthLabel } from '../utils/tripLength';
+import FlightsLink from '../components/FlightsLink';
+import { matchDayOf, tripDayDate, tripDayNumbers, tripDaysOf, tripLengthLabel } from '../utils/tripLength';
 import { idsWithMovedStop, shiftedIds, stopsOnDay } from '../utils/stopOrder';
+import type { AddStopPlaceType } from '../utils/stopCategory';
+import HotelOutlinedIcon from '@mui/icons-material/HotelOutlined';
 
 export default function ItineraryDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -37,6 +36,8 @@ export default function ItineraryDetailPage() {
   const [dayTab, setDayTab] = useState(0);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [addType, setAddType] = useState<AddStopPlaceType>('tourist_attraction');
+  const openAdd = (type: AddStopPlaceType = 'tourist_attraction') => { setAddType(type); setAddOpen(true); };
 
   const fetch = useCallback(() => {
     if (!id) return;
@@ -55,6 +56,7 @@ export default function ItineraryDetailPage() {
   const currentDay = activeTab + 1;
   const stopsOn = (day: number) => stopsOnDay(stops, day);
   const currentStops = stopsOn(currentDay);
+  const hotelsTonight = currentStops.filter(s => s.category === 'lodging');
 
   const handleStopDeleted = (stopId: number) => {
     setItinerary(prev => prev
@@ -93,11 +95,10 @@ export default function ItineraryDetailPage() {
   }
   if (!itinerary) return null;
 
-  const dateOfDay = (day: number) => new Date(addDays(itinerary.visit_date, day - 1) + 'T00:00:00');
+  const matchDay = Math.min(matchDayOf(itinerary), tripDays);
+  const dateOfDay = (day: number) => new Date(tripDayDate(itinerary.visit_date, matchDay, day) + 'T00:00:00');
   const fmt = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   const flag = COUNTRY_FLAGS[itinerary.team_country] ?? '';
-  const flightsUrl = teamFlightsUrl(itinerary.team_city, itinerary.visit_date, tripDays);
-  const airport = airportsForCity(itinerary.team_city)[0];
 
   return (
     <Box sx={{ minHeight: '100vh' }}>
@@ -131,20 +132,14 @@ export default function ItineraryDetailPage() {
               )}
             </Box>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {flightsUrl && (
-                <Button size="small" variant="outlined" startIcon={<FlightTakeoffIcon />}
-                  href={flightsUrl} target="_blank" rel="noopener noreferrer"
-                  aria-label={`View flights to ${airport} on Google Flights (opens in a new tab)`}
-                  sx={{ fontSize: '0.8rem' }}>
-                  Flights to {airport}
-                </Button>
-              )}
+              <FlightsLink variant="outlined" city={itinerary.team_city}
+                startDate={tripDayDate(itinerary.visit_date, matchDay, 1)} tripDays={tripDays} />
               <Button size="small" variant="outlined" startIcon={<EditOutlinedIcon />}
                 onClick={() => setEditOpen(true)} sx={{ fontSize: '0.8rem' }}>
                 Edit
               </Button>
               <Button size="small" variant="contained" startIcon={<AddIcon />}
-                onClick={() => setAddOpen(true)} sx={{ fontSize: '0.8rem' }}>
+                onClick={() => openAdd()} sx={{ fontSize: '0.8rem' }}>
                 Add stop
               </Button>
             </Box>
@@ -163,21 +158,43 @@ export default function ItineraryDetailPage() {
                 '& .Mui-selected': { color: 'primary.main' },
                 '& .MuiTabs-indicator': { backgroundColor: 'primary.main' } }}>
               {tripDayNumbers(tripDays).map(day => (
-                <Tab key={day} label={`Day ${day} — ${fmt(dateOfDay(day))} (${stopsOn(day).length})`} />
+                <Tab key={day} label={`${day === matchDay ? '🏐 ' : ''}Day ${day} — ${fmt(dateOfDay(day))} (${stopsOn(day).length})`} />
               ))}
             </Tabs>
+
+            {/* Where the user sleeps after this day (no night after the last day). */}
+            {currentDay < tripDays && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5, px: 1.5, py: 1, borderRadius: 1,
+                border: '1px dashed', borderColor: 'divider', flexWrap: 'wrap' }}>
+                <HotelOutlinedIcon sx={{ fontSize: 18, color: 'text.secondary' }} />
+                {hotelsTonight.length > 0 ? (
+                  <Typography variant="body2" sx={{ fontSize: '0.8rem' }}>
+                    Night {currentDay}: <strong>{hotelsTonight.map(h => h.name).join(', ')}</strong>
+                  </Typography>
+                ) : (
+                  <>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem', flex: 1 }}>
+                      No hotel for night {currentDay} yet
+                    </Typography>
+                    <Button size="small" onClick={() => openAdd('lodging')} sx={{ fontSize: '0.75rem' }}>
+                      Find a hotel
+                    </Button>
+                  </>
+                )}
+              </Box>
+            )}
 
             {currentStops.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 5, border: '1px dashed rgba(240,237,232,0.1)', borderRadius: 1 }}>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>No stops for this day yet</Typography>
-                <Button size="small" startIcon={<SearchIcon />} variant="outlined" onClick={() => setAddOpen(true)}>
+                <Button size="small" startIcon={<SearchIcon />} variant="outlined" onClick={() => openAdd()}>
                   Search nearby places
                 </Button>
               </Box>
             ) : (
               <Box>
                 {/* Arena pin for day 1 */}
-                {currentDay === 1 && (
+                {currentDay === matchDay && (
                   <Card sx={{ mb: 1, border: `1px solid ${itinerary.primary_color}40`, background: `${itinerary.primary_color}0a` }}>
                     <CardContent sx={{ p: '10px 16px !important' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -206,7 +223,7 @@ export default function ItineraryDetailPage() {
               <Typography variant="caption" color="text.secondary">
                 {stops.length} total stops · {tripLengthLabel(tripDays)}
               </Typography>
-              <Button size="small" startIcon={<AddIcon />} onClick={() => setAddOpen(true)}
+              <Button size="small" startIcon={<AddIcon />} onClick={() => openAdd()}
                 sx={{ fontSize: '0.75rem', color: 'secondary.main' }}>
                 Add stop
               </Button>
@@ -227,7 +244,7 @@ export default function ItineraryDetailPage() {
           onSaved={(updated) => setItinerary(prev => ({ ...prev!, ...updated }))} />
       )}
       {addOpen && (
-        <AddStopDialog itinerary={itinerary} open={addOpen} initialDay={currentDay}
+        <AddStopDialog itinerary={itinerary} open={addOpen} initialDay={currentDay} initialPlaceType={addType}
           onClose={() => setAddOpen(false)} onAdded={handleStopAdded} />
       )}
     </Box>

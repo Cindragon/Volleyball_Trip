@@ -56,14 +56,14 @@ describe('addDays', () => {
 
 describe('teamFlightsUrl', () => {
   it('flies out on the first day of the trip and back on its last', () => {
-    expect(query(teamFlightsUrl('Tokyo', '2026-12-31', 2)!).get('q'))
+    expect(query(teamFlightsUrl('Tokyo', { startDate: '2026-12-31', tripDays: 2 })!).get('q'))
       .toBe('Flights from TPE to NRT on 2026-12-31 through 2027-01-01');
-    expect(query(teamFlightsUrl('Tokyo', '2026-12-29', 5)!).get('q'))
+    expect(query(teamFlightsUrl('Tokyo', { startDate: '2026-12-29', tripDays: 5 })!).get('q'))
       .toBe('Flights from TPE to NRT on 2026-12-29 through 2027-01-02');
   });
 
   it('returns the same day for a one-day trip', () => {
-    expect(query(teamFlightsUrl('Osaka', '2026-03-14', 1)!).get('q'))
+    expect(query(teamFlightsUrl('Osaka', { startDate: '2026-03-14', tripDays: 1 })!).get('q'))
       .toBe('Flights from TPE to KIX on 2026-03-14 through 2026-03-14');
   });
 
@@ -71,8 +71,12 @@ describe('teamFlightsUrl', () => {
     expect(query(teamFlightsUrl('Perugia')!).get('q')).toBe('Flights from TPE to PEG');
   });
 
+  it('flies from the chosen origin', () => {
+    expect(query(teamFlightsUrl('Perugia', { from: 'KHH' })!).get('q')).toBe('Flights from KHH to PEG');
+  });
+
   it('is null for a city with no known airport', () => {
-    expect(teamFlightsUrl('Atlantis', '2026-03-14')).toBeNull();
+    expect(teamFlightsUrl('Atlantis', { startDate: '2026-03-14' })).toBeNull();
   });
 });
 

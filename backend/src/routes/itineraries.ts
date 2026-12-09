@@ -33,6 +33,7 @@ function isDayCount(v: unknown, max: number): v is number {
 }
 
 const DURATION_ERROR = `duration_days must be a whole number from 1 to ${MAX_TRIP_DAYS}`;
+const matchDayError = (days: number) => `match_day must be a whole number from 1 to ${days} (the trip length)`;
 
 function isValidOrderIndex(v: unknown): boolean {
   return Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 32767;
@@ -100,7 +101,7 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
 
 // POST /api/itineraries
 router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
-  const { team_id, title, visit_date, notes, duration_days = DEFAULT_TRIP_DAYS } = req.body ?? {};
+  const { team_id, title, visit_date, notes, duration_days = DEFAULT_TRIP_DAYS, match_day = 1 } = req.body ?? {};
 
   if (!team_id || !title || !visit_date) {
     res.status(400).json({ error: 'team_id, title, and visit_date are required' });
@@ -122,6 +123,10 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
     res.status(400).json({ error: DURATION_ERROR });
     return;
   }
+  if (!isDayCount(match_day, duration_days)) {
+    res.status(400).json({ error: matchDayError(duration_days) });
+    return;
+  }
   const createLengthError = itineraryLengthError({ title, notes });
   if (createLengthError) {
     res.status(400).json({ error: createLengthError });
@@ -135,8 +140,8 @@ router.post('/', async (req: AuthRequest, res: Response): Promise<void> => {
   }
 
   const [row] = await sql`
-    INSERT INTO itineraries (user_id, team_id, title, visit_date, notes, duration_days)
-    VALUES (${req.userId}, ${team_id}, ${title.trim()}, ${visit_date}, ${optionalText(notes)}, ${duration_days})
+    INSERT INTO itineraries (user_id, team_id, title, visit_date, notes, duration_days, match_day)
+    VALUES (${req.userId}, ${team_id}, ${title.trim()}, ${visit_date}, ${optionalText(notes)}, ${duration_days}, ${match_day})
     RETURNING id
   `;
 
@@ -178,7 +183,7 @@ router.get('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
 // PUT /api/itineraries/:id
 router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   const body = req.body ?? {};
-  const { title, visit_date, notes, duration_days } = body;
+  const { title, visit_date, notes, duration_days, match_day } = body;
 
   if (has(body, 'title') && !isNonEmptyText(title)) {
     res.status(400).json({ error: 'title must be a non-empty string' });
@@ -199,11 +204,25 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
   }
 
   const [existing] = await sql`
-    SELECT id FROM itineraries WHERE id = ${req.params.id} AND user_id = ${req.userId}
+    SELECT id, duration_days, match_day FROM itineraries WHERE id = ${req.params.id} AND user_id = ${req.userId}
   `;
   if (!existing) {
     res.status(404).json({ error: 'Itinerary not found' });
     return;
+  }
+
+  // The match has to stay inside the trip, whichever of the two changes.
+  if (has(body, 'duration_days') || has(body, 'match_day')) {
+    const days: number = has(body, 'duration_days') ? duration_days : existing.duration_days;
+    const matchDay: unknown = has(body, 'match_day') ? match_day : existing.match_day;
+    if (!isDayCount(matchDay, days)) {
+      res.status(has(body, 'match_day') ? 400 : 409).json({
+        error: has(body, 'match_day')
+          ? matchDayError(days)
+          : `The match is on day ${matchDay}. Move the match day before shortening the trip to ${days} days.`,
+      });
+      return;
+    }
   }
 
   // Shortening a trip must not strand stops on days it no longer has.
@@ -225,6 +244,7 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
         visit_date = COALESCE(${has(body, 'visit_date') ? visit_date : null}, visit_date),
         notes      = CASE WHEN ${has(body, 'notes')} THEN ${optionalText(notes)} ELSE notes END,
         duration_days = COALESCE(${has(body, 'duration_days') ? duration_days : null}, duration_days),
+        match_day  = COALESCE(${has(body, 'match_day') ? match_day : null}, match_day),
         updated_at = CURRENT_TIMESTAMP
     WHERE id = ${req.params.id} AND user_id = ${req.userId}
   `;

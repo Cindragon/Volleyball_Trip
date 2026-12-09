@@ -17,7 +17,6 @@ import AddIcon from '@mui/icons-material/Add';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import StarIcon from '@mui/icons-material/Star';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
-import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
 import { APIProvider, Map, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
 import { teamsApi, placesApi } from '../services/api';
 import type { Team, NearbyPlace, PlaceType } from '../types';
@@ -25,8 +24,7 @@ import { COUNTRY_FLAGS } from '../types';
 import { useAuth } from '../context/useAuth';
 import CreateItineraryDialog from '../components/Teams/CreateItineraryDialog';
 import { MAPS_KEY, MAP_ID } from '../config/maps';
-import { teamFlightsUrl } from '../utils/googleFlights';
-import { airportsForCity } from '../utils/airports';
+import FlightsLink from '../components/FlightsLink';
 
 const PLACE_FILTERS: { key: PlaceType | 'all'; label: string; icon: string }[] = [
   { key: 'all',                label: 'All',          icon: '🗺️' },
@@ -83,8 +81,6 @@ export default function TeamDetailPage() {
   if (!team) return null;
 
   const countryFlag = COUNTRY_FLAGS[team.country] ?? '';
-  const flightsUrl = teamFlightsUrl(team.city);
-  const airport = airportsForCity(team.city)[0];
 
   return (
     <Box sx={{ minHeight: '100vh' }}>
@@ -211,20 +207,9 @@ export default function TeamDetailPage() {
                 </Button>
               )}
 
-              {flightsUrl && (
-                <Button
-                  href={flightsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  size="small"
-                  startIcon={<FlightTakeoffIcon />}
-                  endIcon={<OpenInNewIcon />}
-                  aria-label={`View flights to ${airport} on Google Flights (opens in a new tab)`}
-                  sx={{ mt: 1.5, ml: team.website_url ? 2 : 0, color: 'text.secondary', fontSize: '0.78rem', px: 0 }}
-                >
-                  Flights to {airport} on Google Flights
-                </Button>
-              )}
+              <Box sx={{ mt: 1.5 }}>
+                <FlightsLink city={team.city} />
+              </Box>
             </Box>
           </Grid>
 
