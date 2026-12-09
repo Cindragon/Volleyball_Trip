@@ -57,6 +57,25 @@ export async function initSchema(): Promise<void> {
   `;
 
   await sql`
+    CREATE TABLE IF NOT EXISTS matches (
+      id             SERIAL PRIMARY KEY,
+      league         TEXT     NOT NULL,
+      round          SMALLINT NOT NULL,
+      match_date     DATE     NOT NULL,
+      start_time     TEXT CHECK (start_time ~ '^[0-9]{2}:[0-9]{2}$'),
+      date_confirmed BOOLEAN  NOT NULL DEFAULT true,
+      home_team_id   INTEGER  NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      away_team_id   INTEGER  NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+      venue          TEXT,
+      home_sets      SMALLINT,
+      away_sets      SMALLINT,
+      UNIQUE(home_team_id, away_team_id, match_date)
+    )
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS idx_matches_home ON matches(home_team_id, match_date)`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_matches_away ON matches(away_team_id, match_date)`;
+
+  await sql`
     CREATE TABLE IF NOT EXISTS itineraries (
       id          SERIAL PRIMARY KEY,
       user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

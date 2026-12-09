@@ -707,6 +707,32 @@ describe('teams and rosters', () => {
     expect(res.body.team.is_active).toBe(false);
     expect(res.body.players).toEqual([]);
   });
+
+  it("returns the team's home and away matches with its league's schedule source", async () => {
+    const matches = [
+      { id: 3, round: 12, match_date: '2026-12-26', start_time: '18:00', date_confirmed: true, is_home: true,
+        opponent_id: 4, opponent_name: 'Itas Trentino', opponent_short_name: 'Trentino', venue: 'Pala Barton Energy',
+        home_sets: null, away_sets: null },
+    ];
+    sqlMock.mockResolvedValueOnce([{ id: 1, name: 'Sir Susa Scai Perugia', league: 'SuperLega', is_active: true }]);
+    sqlMock.mockResolvedValueOnce([]);
+    sqlMock.mockResolvedValueOnce(matches);
+    const res = await request(app).get('/api/teams/1');
+    expect(res.status).toBe(200);
+    expect(res.body.matches).toEqual(matches);
+    expect(sqlText(2)).toMatch(/FROM matches m/);
+    expect(sqlText(2)).toMatch(/WHERE \? IN \(m\.home_team_id, m\.away_team_id\)/);
+    expect(res.body.schedule).toMatchObject({
+      source_url: 'https://www.legavolley.it/calendario/', timezone: 'Europe/Rome',
+    });
+  });
+
+  it('has no schedule for a league without one', async () => {
+    sqlMock.mockResolvedValueOnce([{ id: 60, name: 'Torino Volley', league: 'Serie A2', is_active: true }]);
+    const res = await request(app).get('/api/teams/60');
+    expect(res.body.matches).toEqual([]);
+    expect(res.body.schedule).toBeNull();
+  });
 });
 
 describe('admin: new team validation', () => {

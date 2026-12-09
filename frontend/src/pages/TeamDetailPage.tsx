@@ -19,9 +19,11 @@ import StarIcon from '@mui/icons-material/Star';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 import { APIProvider, Map, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
 import { teamsApi, placesApi } from '../services/api';
-import type { Team, Player, NearbyPlace, PlaceType } from '../types';
+import type { Team, Player, Match, LeagueSchedule, NearbyPlace, PlaceType } from '../types';
 import { COUNTRY_FLAGS, leagueLabel } from '../types';
 import TeamRoster from '../components/Teams/TeamRoster';
+import TeamSchedule from '../components/Teams/TeamSchedule';
+import { splitMatches, todayIn } from '../utils/matches';
 import Alert from '@mui/material/Alert';
 import { useAuth } from '../context/useAuth';
 import CreateItineraryDialog from '../components/Teams/CreateItineraryDialog';
@@ -43,6 +45,8 @@ export default function TeamDetailPage() {
 
   const [team, setTeam] = useState<Team | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [schedule, setSchedule] = useState<LeagueSchedule | null>(null);
   // Results are tagged with the request key so loading is derived (no setState
   // in the effect body) and stale responses can't overwrite newer ones.
   const [placesResult, setPlacesResult] = useState<{ key: string; places: NearbyPlace[] } | null>(null);
@@ -50,11 +54,17 @@ export default function TeamDetailPage() {
   const [loadingTeam, setLoadingTeam] = useState(true);
   const [selectedPlace, setSelectedPlace] = useState<NearbyPlace | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [tripMatch, setTripMatch] = useState<Match | undefined>(undefined);
 
   useEffect(() => {
     if (!id) return;
     teamsApi.get(Number(id))
-      .then(({ data }) => { setTeam(data.team); setPlayers(data.players ?? []); })
+      .then(({ data }) => {
+        setTeam(data.team);
+        setPlayers(data.players ?? []);
+        setMatches(data.matches ?? []);
+        setSchedule(data.schedule ?? null);
+      })
       .catch(() => navigate('/teams'))
       .finally(() => setLoadingTeam(false));
   }, [id, navigate]);
@@ -84,6 +94,10 @@ export default function TeamDetailPage() {
   if (!team) return null;
 
   const countryFlag = COUNTRY_FLAGS[team.country] ?? '';
+  const upcomingHome = schedule
+    ? splitMatches(matches, todayIn(schedule.timezone)).upcoming.filter(m => m.is_home)
+    : [];
+  const openTripDialog = (match?: Match) => { setTripMatch(match); setDialogOpen(true); };
 
   return (
     <Box sx={{ minHeight: '100vh' }}>
@@ -135,7 +149,7 @@ export default function TeamDetailPage() {
               <Button
                 variant="contained"
                 startIcon={<AddIcon />}
-                onClick={() => setDialogOpen(true)}
+                onClick={() => openTripDialog()}
                 sx={{ whiteSpace: 'nowrap' }}
               >
                 Plan a trip
@@ -309,6 +323,15 @@ export default function TeamDetailPage() {
         </Grid>
 
         <Box sx={{ mt: 5 }}>
+          <TeamSchedule
+            team={team}
+            matches={matches}
+            schedule={schedule}
+            onPlanTrip={user ? openTripDialog : undefined}
+          />
+        </Box>
+
+        <Box sx={{ mt: 5 }}>
           <TeamRoster team={team} players={players} />
         </Box>
       </Container>
@@ -317,6 +340,8 @@ export default function TeamDetailPage() {
       {dialogOpen && team && (
         <CreateItineraryDialog
           team={team}
+          homeMatches={upcomingHome}
+          initialMatch={tripMatch}
           open={dialogOpen}
           onClose={() => setDialogOpen(false)}
           onCreated={(id) => navigate(`/itineraries/${id}`)}

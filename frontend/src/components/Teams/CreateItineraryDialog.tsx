@@ -9,8 +9,10 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Alert from '@mui/material/Alert';
+import MenuItem from '@mui/material/MenuItem';
 import { itinerariesApi } from '../../services/api';
-import type { Team } from '../../types';
+import type { Match, Team } from '../../types';
+import { formatMatchDate, matchTripTitle } from '../../utils/matches';
 import { getErrorMessage } from '../../utils/errors';
 import { MAX_LENGTH, maxLengthProps } from '../../utils/limits';
 import { DEFAULT_TRIP_DAYS } from '../../utils/tripLength';
@@ -18,19 +20,35 @@ import TripLengthField, { MatchDayField } from '../Itinerary/TripLengthField';
 
 interface Props {
   team: Team;
+  /** Upcoming home matches to pick the date from; empty or left out shows only the date field. */
+  homeMatches?: Match[];
+  /** The match the trip starts from (the schedule's "Plan trip" button). */
+  initialMatch?: Match;
   open: boolean;
   onClose: () => void;
   onCreated: (itineraryId: number) => void;
 }
 
-export default function CreateItineraryDialog({ team, open, onClose, onCreated }: Props) {
-  const [title, setTitle] = useState(`${team.short_name} Pilgrimage`);
-  const [visitDate, setVisitDate] = useState('');
+export default function CreateItineraryDialog({ team, homeMatches = [], initialMatch, open, onClose, onCreated }: Props) {
+  const defaultTitle = `${team.short_name} Pilgrimage`;
+  const [title, setTitle] = useState(initialMatch ? matchTripTitle(team.short_name, initialMatch) : defaultTitle);
+  const [visitDate, setVisitDate] = useState(initialMatch?.match_date ?? '');
+  const [matchId, setMatchId] = useState<number | ''>(initialMatch?.id ?? '');
   const [durationDays, setDurationDays] = useState(DEFAULT_TRIP_DAYS);
   const [matchDay, setMatchDay] = useState(1);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // Picking a match sets the date, and the title too unless the user already wrote their own.
+  const pickMatch = (id: number | '') => {
+    setMatchId(id);
+    const m = homeMatches.find(x => x.id === id);
+    if (!m) return;
+    setVisitDate(m.match_date);
+    const generated = [defaultTitle, ...homeMatches.map(x => matchTripTitle(team.short_name, x))];
+    if (generated.includes(title)) setTitle(matchTripTitle(team.short_name, m));
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -89,11 +107,29 @@ export default function CreateItineraryDialog({ team, open, onClose, onCreated }
             fullWidth
             size="small"
           />
+          {homeMatches.length > 0 && (
+            <TextField
+              select
+              label="Home match"
+              value={matchId}
+              onChange={(e) => pickMatch(e.target.value === '' ? '' : Number(e.target.value))}
+              fullWidth
+              size="small"
+              helperText="Sets the match date for you"
+            >
+              <MenuItem value="">Choose a date myself</MenuItem>
+              {homeMatches.map(m => (
+                <MenuItem key={m.id} value={m.id}>
+                  {formatMatchDate(m.match_date)}{m.start_time ? ` ${m.start_time}` : ''} · vs {m.opponent_short_name}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
           <TextField
             label="Match date"
             type="date"
             value={visitDate}
-            onChange={(e) => setVisitDate(e.target.value)}
+            onChange={(e) => { setVisitDate(e.target.value); setMatchId(''); }}
             required
             fullWidth
             size="small"
