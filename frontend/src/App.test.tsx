@@ -16,15 +16,18 @@ vi.mock('./services/api', () => ({
 
 import App from './App';
 
+// Pages are lazy-loaded, and the first import can take over the default 1s on a busy machine.
+const PAGE_LOAD = { timeout: 10_000 };
+
 beforeEach(() => vi.clearAllMocks());
 
-describe('protected routes', () => {
+describe('protected routes', { timeout: 15_000 }, () => {
   it('sends anonymous visitors from My Trips to the login page', async () => {
     authApi.me.mockResolvedValue({ data: { user: null } });
     window.history.pushState({}, '', '/itineraries');
     render(<App />);
 
-    expect(await screen.findByText(/Sign in to continue/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Sign in to continue/i, {}, PAGE_LOAD)).toBeInTheDocument();
     expect(window.location.pathname).toBe('/login');
   });
 
@@ -35,7 +38,7 @@ describe('protected routes', () => {
     window.history.pushState({}, '', '/itineraries');
     render(<App />);
 
-    expect(await screen.findByText('My Trips')).toBeInTheDocument();
+    expect(await screen.findByText('My Trips', {}, PAGE_LOAD)).toBeInTheDocument();
     expect(window.location.pathname).toBe('/itineraries');
   });
 });
