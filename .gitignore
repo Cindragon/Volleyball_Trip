@@ -31,3 +31,6 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# AI handoff notes (local only)
+HANDOFF.md
