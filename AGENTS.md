@@ -19,7 +19,10 @@
 - 離開聯賽的球隊放進 `RETIRED_TEAMS`，不要刪除，否則會連帶刪掉使用者的行程。
 - JWT 只放在 httpOnly cookie；用 cookie 驗證的寫入請求必須帶 `X-Requested-With`。
 - 前後端的欄位長度上限（各自的 `utils/limits.ts`）要一致。
-- 開分支、開 PR，CI 通過後再合併。Commit 訊息用英文，README 用繁體中文。
+- 每批改動各開一個分支和 PR，CI 通過後再合併，全部完成後更新 README。Commit 訊息用英文，README 用繁體中文。
+- PR 都從 `main` 開，不要疊在別的 PR 上。疊著的 PR 在 base 合併後要先改指向 `main`，否則改動不會進到 `main`（2026-11-18 發生過）。
+- 解衝突時保留兩邊新增的內容，解完確認測試數量沒有變少。`backend/test/api.test.ts` 裡每個 PR 各加自己的 `describe`，要全部留下。
+- Dependabot 的 PR 只在 CI 通過時合併。主要版本升級先看 changelog，一次合併一個。
 
 ## 交接規則（所有 AI 工具共用）
 
