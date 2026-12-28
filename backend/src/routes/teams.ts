@@ -3,7 +3,7 @@ import sql from '../db/database';
 import { asyncRouter } from '../middleware/asyncRouter';
 import { setCdnCache, TEAMS_CDN_SECONDS } from '../utils/cache';
 import { ensureSchemaUpgrades } from '../db/upgrades';
-import { SCHEDULES, MATCHES_AS_OF } from '../db/data/matches';
+import { SCHEDULES } from '../db/data/matches';
 
 const router = asyncRouter();
 
@@ -77,7 +77,7 @@ router.get('/:id', async (req: Request, res: Response): Promise<void> => {
   `;
   const league = SCHEDULES[team.league as string];
   const schedule = league
-    ? { source_url: league.source_url, timezone: league.timezone, complete: league.complete, updated_on: MATCHES_AS_OF }
+    ? { source_url: league.source_url, timezone: league.timezone, complete: league.complete, updated_on: league.as_of }
     : null;
   setCdnCache(res, TEAMS_CDN_SECONDS);
   res.json({ team, players, matches, schedule });

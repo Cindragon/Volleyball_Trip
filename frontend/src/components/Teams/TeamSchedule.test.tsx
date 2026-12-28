@@ -38,6 +38,13 @@ describe('TeamSchedule', () => {
     expect(upcoming[1]).toHaveTextContent('Time TBC');
   });
 
+  it('leaves out an unknown start time once the match is played', () => {
+    renderSchedule({ matches: [match({ match_date: '2020-10-18', start_time: null, home_sets: 3, away_sets: 0 })] });
+    const results = screen.getByRole('list', { name: 'Results' });
+    expect(results).toHaveTextContent('Round 1');
+    expect(results).not.toHaveTextContent('Time TBC');
+  });
+
   it('offers a trip only on upcoming home matches, when signed in', () => {
     const onPlanTrip = vi.fn();
     const home = match({ id: 2 });
