@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../src/db/database', () => ({ default: vi.fn() }));
 
 import { parseMatch, matchSyncStatements } from '../src/db/syncMatches';
-import { SCHEDULES, MATCHES_AS_OF, MATCH_DATA_VERSION } from '../src/db/data/matches';
+import { SCHEDULES, MATCH_DATA_VERSION } from '../src/db/data/matches';
 import { TEAMS } from '../src/db/data/teams';
 
 describe('parseMatch', () => {
@@ -57,8 +57,25 @@ describe('season schedules', () => {
     }
   });
 
-  it('records the capture date and data version', () => {
-    expect(MATCHES_AS_OF).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  it('has whole rounds of the Efeler Ligi, with a score for every match before the capture date', () => {
+    const { matches: lines, as_of } = SCHEDULES['Efeler Ligi'];
+    const matches = lines.map(parseMatch);
+    const rounds = new Map<number, string[]>();
+    for (const m of matches) rounds.set(m.round, [...(rounds.get(m.round) ?? []), m.home, m.away]);
+    expect([...rounds.keys()].sort((a, b) => a - b)).toEqual(Array.from({ length: rounds.size }, (_, i) => i + 1));
+    for (const [round, teams] of rounds) {
+      expect(teams.length, `round ${round}`).toBe(14);
+      expect(new Set(teams).size, `round ${round}`).toBe(14); // each team plays once
+    }
+    expect(new Set(matches.map(m => `${m.home}>${m.away}`)).size).toBe(matches.length);
+    for (const m of matches) {
+      expect(m.home_sets !== null, `${m.date} ${m.home}`).toBe(m.date < as_of);
+      if (m.home_sets === null) expect(m.time, `${m.date} ${m.home}`).not.toBeNull();
+    }
+  });
+
+  it('records each capture date and the data version', () => {
+    for (const [league, s] of Object.entries(SCHEDULES)) expect(s.as_of, league).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(MATCH_DATA_VERSION).toBeTruthy();
   });
 });

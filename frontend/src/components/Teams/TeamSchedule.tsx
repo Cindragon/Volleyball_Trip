@@ -24,6 +24,8 @@ interface Props {
 function MatchRow({ match, onPlanTrip }: { match: Match; onPlanTrip?: (m: Match) => void }) {
   const score = teamScore(match);
   const when = match.date_confirmed ? formatMatchDate(match.match_date) : `${formatMatchDate(match.match_date)} (round date)`;
+  // Some leagues drop the start time once a match is played; it isn't still to be confirmed.
+  const time = match.start_time ?? (score ? null : 'Time TBC');
   return (
     <Box
       component="li"
@@ -41,7 +43,7 @@ function MatchRow({ match, onPlanTrip }: { match: Match; onPlanTrip?: (m: Match)
       <Box>
         <Typography variant="body2" sx={{ fontWeight: 600 }}>{when}</Typography>
         <Typography variant="caption" color="text.secondary">
-          {match.start_time ?? 'Time TBC'} · Round {match.round}
+          {time && `${time} · `}Round {match.round}
         </Typography>
       </Box>
       <Box sx={{ minWidth: 0, gridColumn: { xs: '1 / -1', sm: 'auto' }, gridRow: { xs: 2, sm: 'auto' } }}>

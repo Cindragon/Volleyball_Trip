@@ -724,6 +724,7 @@ describe('teams and rosters', () => {
     expect(sqlText(2)).toMatch(/WHERE \? IN \(m\.home_team_id, m\.away_team_id\)/);
     expect(res.body.schedule).toMatchObject({
       source_url: 'https://www.legavolley.it/calendario/', timezone: 'Europe/Rome',
+      updated_on: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
   });
 

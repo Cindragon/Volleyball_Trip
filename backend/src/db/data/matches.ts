@@ -1,11 +1,12 @@
 /**
- * League match schedules, 2026-27 regular season, as published on the date in
- * MATCHES_AS_OF. Leagues move matches (TV slots, cup weeks), so the team page
- * shows this date and links to each league's official schedule.
+ * League match schedules, 2026-27 regular season, as published on each
+ * league's as_of date. Leagues move matches (TV slots, cup weeks), so the
+ * team page shows this date and links to each league's official schedule.
  *
  * One line per match: "round|date|time|home|away|venue|score|flag"
  *   date, time: local to the league's country (see SCHEDULES[league].timezone);
- *               time is empty when the league has not fixed it yet
+ *               time is empty when the league has not fixed it yet, or when its
+ *               results page no longer shows it
  *   home, away: team names exactly as in data/teams.ts
  *   venue:      as the league lists it; empty means the home team's arena
  *   score:      sets won, home first ("3-1"), once played
@@ -14,17 +15,18 @@
  * Sources: SuperLega legavolley.it/calendario (Andata and Ritorno), TAURON Liga
  * tauronliga.pl/games.html (all 26 rounds, first team is home), SV.League
  * svleague.jp/match/sv/men/ (one page per match day), Efeler Ligi
- * efeler.volleystation.com/tr/schedule/ (only the rounds the TVF has announced).
+ * efeler.volleystation.com/tr/schedule/ (only the rounds the TVF has announced) and
+ * /tr/results/ (scores, without start times).
  */
 
-export const MATCHES_AS_OF = '2026-12-09';
-
 /** Bump when MATCHES changes; the next request after deploy re-syncs the matches table. */
-export const MATCH_DATA_VERSION = '2026-27.1';
+export const MATCH_DATA_VERSION = '2026-27.2';
 
 export interface LeagueSchedule {
   source_url: string;
   timezone: string;
+  /** Date this league's lines were captured, YYYY-MM-DD; change it only when they are. */
+  as_of: string;
   /** False while the league has announced only part of the season. */
   complete: boolean;
   matches: string[];
@@ -34,6 +36,7 @@ export const SCHEDULES: Record<string, LeagueSchedule> = {
   'SuperLega': {
     source_url: 'https://www.legavolley.it/calendario/',
     timezone: 'Europe/Rome',
+    as_of: '2026-12-09',
     complete: true,
     matches: [
       '1|2026-10-17|18:00|Rana Verona|Cucine Lube Civitanova|Pala MAGIS|0-3',
@@ -173,6 +176,7 @@ export const SCHEDULES: Record<string, LeagueSchedule> = {
   'SV.League': {
     source_url: 'https://www.svleague.jp/match/sv/men/',
     timezone: 'Asia/Tokyo',
+    as_of: '2026-12-09',
     complete: true,
     matches: [
       '3|2026-10-17||Tokyo Great Bears|HOKKAIDO YELLOW STARS|有明コロシアム|3-2',
@@ -444,6 +448,7 @@ export const SCHEDULES: Record<string, LeagueSchedule> = {
   'PlusLiga': {
     source_url: 'https://www.tauronliga.pl/games.html',
     timezone: 'Europe/Warsaw',
+    as_of: '2026-12-09',
     complete: true,
     matches: [
       '1|2026-10-16|17:30|GKS Katowice|Aluron CMC Warta Zawiercie||3-0',
@@ -633,34 +638,100 @@ export const SCHEDULES: Record<string, LeagueSchedule> = {
   'Efeler Ligi': {
     source_url: 'https://efeler.volleystation.com/tr/schedule/',
     timezone: 'Europe/Istanbul',
+    as_of: '2026-12-28',
     complete: false,
     matches: [
-      '10|2026-12-12|14:00|Gebze Belediyespor|Altekma S.K.',
-      '10|2026-12-12|14:00|Sungurlu Belediyespor|Fenerbahçe Medicana|Sungurlu Mahmut Atalay',
-      '10|2026-12-12|16:00|Galatasaray Madeş Mobilya|İstanbul Büyükşehir Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu',
-      '10|2026-12-12|16:00|Sultanbeyli Belediyespor|İstanbul Gençlik Spor|Sultanbeyli Bld. Spor Salonu',
-      '10|2026-12-12|16:30|Spor Toto S.K.|Alanya Belediyespor|TVF Ziraat Bankkart Voleybol Salonu',
-      '10|2026-12-13|16:00|Halkbank S.K.|Gaziantep Gençlik Spor|TVF Ziraat Bankkart Voleybol Salonu',
-      '11|2026-12-19|13:00|Gebze Belediyespor|Galatasaray Madeş Mobilya|Gebze',
-      '11|2026-12-19|16:00|Alanya Belediyespor|Halkbank S.K.|Alanya 100. Yıl Recep Hacıfazlıoğlu',
-      '11|2026-12-19|16:00|Gaziantep Gençlik Spor|Onikişubat Belediyespor|Şahinbey',
-      '11|2026-12-19|16:30|İstanbul Büyükşehir Belediyespor|Spor Toto S.K.|İBB Cebeci Spor Kompleksi',
-      '11|2026-12-19|19:00|Altekma S.K.|İstanbul Gençlik Spor|TVF Atatürk Voleybol Spor Kompleksi',
-      '11|2026-12-19|19:00|Fenerbahçe Medicana|Sultanbeyli Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu',
-      '12|2026-12-22|14:00|İstanbul Gençlik Spor|Fenerbahçe Medicana|Şehit Mustafa Özel',
-      '12|2026-12-22|16:00|Spor Toto S.K.|Gebze Belediyespor|TVF Ziraat Bankkart Voleybol Salonu',
-      '12|2026-12-22|16:30|Galatasaray Madeş Mobilya|Altekma S.K.|TVF Burhan Felek Vestel Voleybol Salonu',
-      '12|2026-12-22|19:00|Halkbank S.K.|İstanbul Büyükşehir Belediyespor|TVF Ziraat Bankkart Voleybol Salonu',
-      '12|2026-12-22|19:00|Onikişubat Belediyespor|Alanya Belediyespor|Merkez 1 Spor Salonu',
-      '12|2026-12-22|19:00|Sungurlu Belediyespor|Gaziantep Gençlik Spor|Sungurlu Mahmut Atalay',
-      '12|2026-12-23|16:00|Sultanbeyli Belediyespor|Ziraat Bankkart|Sultanbeyli Bld. Spor Salonu',
-      '13|2026-12-26|13:00|Gebze Belediyespor|Halkbank S.K.|Gebze',
-      '13|2026-12-26|16:00|Alanya Belediyespor|Sungurlu Belediyespor|Alanya 100. Yıl Recep Hacıfazlıoğlu',
-      '13|2026-12-26|16:00|Altekma S.K.|Fenerbahçe Medicana|TVF Atatürk Voleybol Spor Kompleksi',
-      '13|2026-12-26|16:00|Gaziantep Gençlik Spor|Sultanbeyli Belediyespor|Şahinbey',
-      '13|2026-12-26|16:30|İstanbul Büyükşehir Belediyespor|Onikişubat Belediyespor|İBB Cebeci Spor Kompleksi',
-      '13|2026-12-26|19:00|Galatasaray Madeş Mobilya|Spor Toto S.K.|TVF Burhan Felek Vestel Voleybol Salonu',
-      '13|2026-12-26|19:00|Ziraat Bankkart|İstanbul Gençlik Spor|TVF Ziraat Bankkart Voleybol Salonu',
+      '1|2026-10-17||Altekma S.K.|Spor Toto S.K.|TVF Atatürk Voleybol Spor Kompleksi|3-2',
+      '1|2026-10-17||Fenerbahçe Medicana|Ziraat Bankkart|TVF Burhan Felek Vestel Voleybol Salonu|0-3',
+      '1|2026-10-17||Halkbank S.K.|Galatasaray Madeş Mobilya|TVF Ziraat Bankkart Voleybol Salonu|3-1',
+      '1|2026-10-17||Onikişubat Belediyespor|Gebze Belediyespor|Merkez 1 Spor Salonu|1-3',
+      '1|2026-10-17||Sultanbeyli Belediyespor|Alanya Belediyespor|Sultanbeyli Bld. Spor Salonu|0-3',
+      '1|2026-10-17||Sungurlu Belediyespor|İstanbul Büyükşehir Belediyespor|Sungurlu Mahmut Atalay|1-3',
+      '2|2026-10-24||Alanya Belediyespor|İstanbul Gençlik Spor|Alanya 100. Yıl Recep Hacıfazlıoğlu|3-0',
+      '2|2026-10-24||Galatasaray Madeş Mobilya|Onikişubat Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '2|2026-10-24||Gaziantep Gençlik Spor|Fenerbahçe Medicana|Kamil Ocak Spor Salonu|2-3',
+      '2|2026-10-24||Gebze Belediyespor|Sungurlu Belediyespor|Gebze|3-0',
+      '2|2026-10-24||Spor Toto S.K.|Halkbank S.K.|TVF Ziraat Bankkart Voleybol Salonu|2-3',
+      '2|2026-10-24||Ziraat Bankkart|Altekma S.K.|TVF Ziraat Bankkart Voleybol Salonu|3-2',
+      '2|2026-10-24||İstanbul Büyükşehir Belediyespor|Sultanbeyli Belediyespor|İBB Cebeci Spor Kompleksi|3-2',
+      '3|2026-10-27||Altekma S.K.|Halkbank S.K.|TVF Atatürk Voleybol Spor Kompleksi|0-3',
+      '3|2026-10-27||Fenerbahçe Medicana|Alanya Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '3|2026-10-27||Onikişubat Belediyespor|Spor Toto S.K.|Merkez 1 Spor Salonu|3-2',
+      '3|2026-10-27||Sultanbeyli Belediyespor|Gebze Belediyespor|Sultanbeyli Bld. Spor Salonu|0-3',
+      '3|2026-10-27||Sungurlu Belediyespor|Galatasaray Madeş Mobilya|Sungurlu Mahmut Atalay|1-3',
+      '3|2026-10-27||Ziraat Bankkart|Gaziantep Gençlik Spor|TVF Ziraat Bankkart Voleybol Salonu|3-1',
+      '3|2026-10-27||İstanbul Gençlik Spor|İstanbul Büyükşehir Belediyespor|Şehit Mustafa Özel|3-2',
+      '4|2026-10-31||Alanya Belediyespor|Ziraat Bankkart|Alanya 100. Yıl Recep Hacıfazlıoğlu|2-3',
+      '4|2026-10-31||Galatasaray Madeş Mobilya|Sultanbeyli Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '4|2026-10-31||Gaziantep Gençlik Spor|Altekma S.K.|Kamil Ocak Spor Salonu|0-3',
+      '4|2026-10-31||Gebze Belediyespor|İstanbul Gençlik Spor|Gebze|3-1',
+      '4|2026-10-31||Halkbank S.K.|Onikişubat Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '4|2026-10-31||Spor Toto S.K.|Sungurlu Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|3-1',
+      '4|2026-10-31||İstanbul Büyükşehir Belediyespor|Fenerbahçe Medicana|İBB Cebeci Spor Kompleksi|1-3',
+      '11|2026-11-03||Ziraat Bankkart|Sungurlu Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '1|2026-11-03||İstanbul Gençlik Spor|Gaziantep Gençlik Spor|Şehit Mustafa Özel|2-3',
+      '5|2026-11-07||Altekma S.K.|Onikişubat Belediyespor|TVF Atatürk Voleybol Spor Kompleksi|3-2',
+      '5|2026-11-07||Fenerbahçe Medicana|Gebze Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu|3-1',
+      '5|2026-11-07||Gaziantep Gençlik Spor|Alanya Belediyespor|Şahinbey|3-2',
+      '5|2026-11-07||Sultanbeyli Belediyespor|Spor Toto S.K.|Sultanbeyli Bld. Spor Salonu|2-3',
+      '5|2026-11-07||Sungurlu Belediyespor|Halkbank S.K.|Sungurlu Mahmut Atalay|0-3',
+      '5|2026-11-07||Ziraat Bankkart|İstanbul Büyükşehir Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '5|2026-11-07||İstanbul Gençlik Spor|Galatasaray Madeş Mobilya|Şehit Mustafa Özel|1-3',
+      '6|2026-11-14||Alanya Belediyespor|Altekma S.K.|Alanya 100. Yıl Recep Hacıfazlıoğlu|3-0',
+      '6|2026-11-14||Galatasaray Madeş Mobilya|Fenerbahçe Medicana|TVF Burhan Felek Vestel Voleybol Salonu|2-3',
+      '6|2026-11-14||Gebze Belediyespor|Ziraat Bankkart|Gebze|1-3',
+      '6|2026-11-14||Halkbank S.K.|Sultanbeyli Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '6|2026-11-14||Onikişubat Belediyespor|Sungurlu Belediyespor|Merkez 1 Spor Salonu|3-2',
+      '6|2026-11-14||Spor Toto S.K.|İstanbul Gençlik Spor|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '6|2026-11-14||İstanbul Büyükşehir Belediyespor|Gaziantep Gençlik Spor|İBB Cebeci Spor Kompleksi|3-0',
+      '7|2026-11-21||Alanya Belediyespor|İstanbul Büyükşehir Belediyespor|Alanya 100. Yıl Recep Hacıfazlıoğlu|1-3',
+      '7|2026-11-21||Altekma S.K.|Sungurlu Belediyespor|TVF Atatürk Voleybol Spor Kompleksi|3-2',
+      '7|2026-11-21||Fenerbahçe Medicana|Spor Toto S.K.|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '7|2026-11-21||Gaziantep Gençlik Spor|Gebze Belediyespor|Şahinbey|3-0',
+      '7|2026-11-21||Sultanbeyli Belediyespor|Onikişubat Belediyespor|Sultanbeyli Bld. Spor Salonu|3-2',
+      '7|2026-11-21||Ziraat Bankkart|Galatasaray Madeş Mobilya|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '7|2026-11-22||İstanbul Gençlik Spor|Halkbank S.K.|Şehit Mustafa Özel|1-3',
+      '10|2026-11-24||Onikişubat Belediyespor|Ziraat Bankkart|Merkez 1 Spor Salonu|0-3',
+      '8|2026-11-28||Galatasaray Madeş Mobilya|Gaziantep Gençlik Spor|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '8|2026-11-28||Gebze Belediyespor|Alanya Belediyespor|Gebze|3-2',
+      '8|2026-11-28||Halkbank S.K.|Fenerbahçe Medicana|TVF Ziraat Bankkart Voleybol Salonu|3-2',
+      '8|2026-11-28||Spor Toto S.K.|Ziraat Bankkart|TVF Ziraat Bankkart Voleybol Salonu|3-2',
+      '8|2026-11-28||Sungurlu Belediyespor|Sultanbeyli Belediyespor|Sungurlu Mahmut Atalay|1-3',
+      '8|2026-11-28||İstanbul Büyükşehir Belediyespor|Altekma S.K.|İBB Cebeci Spor Kompleksi|3-0',
+      '8|2026-11-29||Onikişubat Belediyespor|İstanbul Gençlik Spor|Merkez 1 Spor Salonu|2-3',
+      '9|2026-12-04||Gaziantep Gençlik Spor|Spor Toto S.K.|Şahinbey|2-3',
+      '9|2026-12-05||Alanya Belediyespor|Galatasaray Madeş Mobilya|Alanya 100. Yıl Recep Hacıfazlıoğlu|3-2',
+      '9|2026-12-05||Altekma S.K.|Sultanbeyli Belediyespor|TVF Atatürk Voleybol Spor Kompleksi|2-3',
+      '9|2026-12-05||Fenerbahçe Medicana|Onikişubat Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '9|2026-12-05||Ziraat Bankkart|Halkbank S.K.|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '9|2026-12-05||İstanbul Büyükşehir Belediyespor|Gebze Belediyespor|İBB Cebeci Spor Kompleksi|1-3',
+      '9|2026-12-05||İstanbul Gençlik Spor|Sungurlu Belediyespor|Şehit Mustafa Özel|0-3',
+      '10|2026-12-12|14:00|Gebze Belediyespor|Altekma S.K.||3-0',
+      '10|2026-12-12|14:00|Sungurlu Belediyespor|Fenerbahçe Medicana|Sungurlu Mahmut Atalay|0-3',
+      '10|2026-12-12|16:00|Galatasaray Madeş Mobilya|İstanbul Büyükşehir Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '10|2026-12-12|16:00|Sultanbeyli Belediyespor|İstanbul Gençlik Spor|Sultanbeyli Bld. Spor Salonu|3-0',
+      '10|2026-12-12|16:30|Spor Toto S.K.|Alanya Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|3-2',
+      '10|2026-12-13|16:00|Halkbank S.K.|Gaziantep Gençlik Spor|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '11|2026-12-19|13:00|Gebze Belediyespor|Galatasaray Madeş Mobilya|Gebze|0-3',
+      '11|2026-12-19|16:00|Alanya Belediyespor|Halkbank S.K.|Alanya 100. Yıl Recep Hacıfazlıoğlu|0-3',
+      '11|2026-12-19|16:00|Gaziantep Gençlik Spor|Onikişubat Belediyespor|Şahinbey|2-3',
+      '11|2026-12-19|16:30|İstanbul Büyükşehir Belediyespor|Spor Toto S.K.|İBB Cebeci Spor Kompleksi|2-3',
+      '11|2026-12-19|19:00|Altekma S.K.|İstanbul Gençlik Spor|TVF Atatürk Voleybol Spor Kompleksi|1-3',
+      '11|2026-12-19|19:00|Fenerbahçe Medicana|Sultanbeyli Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu|3-0',
+      '12|2026-12-22|14:00|İstanbul Gençlik Spor|Fenerbahçe Medicana|Şehit Mustafa Özel|0-3',
+      '12|2026-12-22|16:00|Spor Toto S.K.|Gebze Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|1-3',
+      '12|2026-12-22|16:30|Galatasaray Madeş Mobilya|Altekma S.K.|TVF Burhan Felek Vestel Voleybol Salonu|3-1',
+      '12|2026-12-22|19:00|Halkbank S.K.|İstanbul Büyükşehir Belediyespor|TVF Ziraat Bankkart Voleybol Salonu|3-0',
+      '12|2026-12-22|19:00|Onikişubat Belediyespor|Alanya Belediyespor|Merkez 1 Spor Salonu|3-1',
+      '12|2026-12-22|19:00|Sungurlu Belediyespor|Gaziantep Gençlik Spor|Sungurlu Mahmut Atalay|1-3',
+      '12|2026-12-23|16:00|Sultanbeyli Belediyespor|Ziraat Bankkart|Sultanbeyli Bld. Spor Salonu|1-3',
+      '13|2026-12-26|13:00|Gebze Belediyespor|Halkbank S.K.|Gebze|0-3',
+      '13|2026-12-26|16:00|Alanya Belediyespor|Sungurlu Belediyespor|Alanya 100. Yıl Recep Hacıfazlıoğlu|3-2',
+      '13|2026-12-26|16:00|Altekma S.K.|Fenerbahçe Medicana|TVF Atatürk Voleybol Spor Kompleksi|1-3',
+      '13|2026-12-26|16:00|Gaziantep Gençlik Spor|Sultanbeyli Belediyespor|Şahinbey|3-1',
+      '13|2026-12-26|16:30|İstanbul Büyükşehir Belediyespor|Onikişubat Belediyespor|İBB Cebeci Spor Kompleksi|1-3',
+      '13|2026-12-26|19:00|Galatasaray Madeş Mobilya|Spor Toto S.K.|TVF Burhan Felek Vestel Voleybol Salonu|3-2',
+      '13|2026-12-26|19:00|Ziraat Bankkart|İstanbul Gençlik Spor|TVF Ziraat Bankkart Voleybol Salonu|3-1',
       '14|2027-01-10|14:00|Gebze Belediyespor|Onikişubat Belediyespor|Gebze',
       '14|2027-01-10|16:00|Alanya Belediyespor|Sultanbeyli Belediyespor|Alanya 100. Yıl Recep Hacıfazlıoğlu',
       '14|2027-01-10|16:00|Gaziantep Gençlik Spor|İstanbul Gençlik Spor|Şahinbey',
@@ -669,12 +740,26 @@ export const SCHEDULES: Record<string, LeagueSchedule> = {
       '14|2027-01-10|19:00|Ziraat Bankkart|Fenerbahçe Medicana|TVF Ziraat Bankkart Voleybol Salonu',
       '14|2027-01-11|19:00|Galatasaray Madeş Mobilya|Halkbank S.K.|TVF Burhan Felek Vestel Voleybol Salonu',
       '15|2027-01-16|16:00|Altekma S.K.|Ziraat Bankkart|TVF Atatürk Voleybol Spor Kompleksi',
-      '15|2027-01-17|14:00|İstanbul Gençlik Spor|Alanya Belediyespor|Şehit Mustafa Özel',
       '15|2027-01-17|14:00|Sungurlu Belediyespor|Gebze Belediyespor|Sungurlu Mahmut Atalay',
+      '15|2027-01-17|14:00|İstanbul Gençlik Spor|Alanya Belediyespor|Şehit Mustafa Özel',
       '15|2027-01-17|16:00|Fenerbahçe Medicana|Gaziantep Gençlik Spor|TVF Burhan Felek Vestel Voleybol Salonu',
       '15|2027-01-17|16:00|Onikişubat Belediyespor|Galatasaray Madeş Mobilya|Merkez 1 Spor Salonu',
       '15|2027-01-17|19:00|Halkbank S.K.|Spor Toto S.K.|TVF Ziraat Bankkart Voleybol Salonu',
       '15|2027-01-17|19:00|Sultanbeyli Belediyespor|İstanbul Büyükşehir Belediyespor|Sultanbeyli Bld. Spor Salonu',
+      '16|2027-01-23|16:00|Gaziantep Gençlik Spor|Ziraat Bankkart|Şahinbey',
+      '16|2027-01-24|13:00|Alanya Belediyespor|Fenerbahçe Medicana|Alanya 100. Yıl Recep Hacıfazlıoğlu',
+      '16|2027-01-24|13:00|Spor Toto S.K.|Onikişubat Belediyespor|TVF Ziraat Bankkart Voleybol Salonu',
+      '16|2027-01-24|16:00|Galatasaray Madeş Mobilya|Sungurlu Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu',
+      '16|2027-01-24|16:30|İstanbul Büyükşehir Belediyespor|İstanbul Gençlik Spor|İBB Cebeci Spor Kompleksi',
+      '16|2027-01-24|19:00|Gebze Belediyespor|Sultanbeyli Belediyespor|Gebze',
+      '16|2027-01-24|19:00|Halkbank S.K.|Altekma S.K.|TVF Ziraat Bankkart Voleybol Salonu',
+      '17|2027-01-31|14:00|Sungurlu Belediyespor|Spor Toto S.K.|Sungurlu Mahmut Atalay',
+      '17|2027-01-31|14:00|İstanbul Gençlik Spor|Gebze Belediyespor|Şehit Mustafa Özel',
+      '17|2027-01-31|16:00|Altekma S.K.|Gaziantep Gençlik Spor|TVF Atatürk Voleybol Spor Kompleksi',
+      '17|2027-01-31|16:00|Onikişubat Belediyespor|Halkbank S.K.|Merkez 1 Spor Salonu',
+      '17|2027-01-31|16:00|Sultanbeyli Belediyespor|Galatasaray Madeş Mobilya|Sultanbeyli Bld. Spor Salonu',
+      '17|2027-01-31|19:00|Fenerbahçe Medicana|İstanbul Büyükşehir Belediyespor|TVF Burhan Felek Vestel Voleybol Salonu',
+      '17|2027-01-31|19:00|Ziraat Bankkart|Alanya Belediyespor|TVF Ziraat Bankkart Voleybol Salonu',
     ],
   },
 };
