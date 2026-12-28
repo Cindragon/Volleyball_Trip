@@ -257,12 +257,6 @@ VITE_API_BASE_URL=http://localhost:3001   # 選填，只用於景點照片網址
 - 忘記密碼或要更換：在 `backend/.env` 設定 `SEED_ADMIN_PASSWORD`（至少 8 字元）後重新執行 `npm run seed`，會更新既有管理員的密碼。
 - 舊版本建立的管理員密碼是公開的 `admin123`，請用上面的方式換掉。
 
-------|-----|
-| Email | `admin@volleytrip.local` |
-| 密碼 | `admin123` |
-
-> 首次登入後請立即修改密碼。
-
 ---
 
 ## API 端點
